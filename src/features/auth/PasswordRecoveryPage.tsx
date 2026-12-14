@@ -30,10 +30,6 @@ export function PasswordRecoveryPage() {
         if (controller.signal.aborted) return
         setToken(null)
         setNotice('Contraseña guardada. Inicia sesión nuevamente.'); form.reset()
-      } else {
-        await accountRecovery('recovery', { email: String(values.get('email')).trim() }, controller.signal)
-        if (controller.signal.aborted) return
-        setNotice('Si la cuenta está habilitada, recibirás un enlace. Si no llega, solicita otro más tarde.')
       }
     } catch (reason) { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : 'No se completó la solicitud.') }
     finally { if (!controller.signal.aborted) setBusy(false) }
@@ -41,29 +37,24 @@ export function PasswordRecoveryPage() {
   return <main className="internal-page auth-page"><section className="login-card" aria-labelledby="recovery-title">
     <Link to="/" className="logo"><img src={logo} alt="" className="logo-icon" />Vivero<span>Dulcinea</span></Link>
     <p className="eyebrow">Acceso interno</p>
-    <h1 id="recovery-title">{ready ? 'Establecer contraseña' : 'Recuperar acceso'}</h1>
-    <p>{ready ? 'Ingresa tu nueva contraseña para acceder al sistema.' : 'Introduce tu correo para recibir un enlace de recuperación seguro.'}</p>
-    <form className="auth-form" onSubmit={submit}><fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '1.25rem' }}>
-      {ready ? <>
+    <h1 id="recovery-title">{notice ? 'Contraseña actualizada' : ready ? 'Establecer contraseña' : 'Recuperar acceso'}</h1>
+    <p>{notice ? 'Inicia sesión con tu nueva contraseña.' : ready ? 'Ingresa tu nueva contraseña para acceder al sistema.' : 'Solicita un código temporal a un administrador en el vivero. En ViveroApp, selecciona ¿Olvidaste tu contraseña? y escribe tu correo, código y nueva contraseña.'}</p>
+    {ready && <form className="auth-form" onSubmit={submit}><fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: '1.25rem' }}>
+      <>
         <div className="form-group">
           <label htmlFor="recovery-password">Nueva contraseña</label>
-          <input id="recovery-password" name="password" type="password" autoComplete="new-password" minLength={15} required />
+          <input id="recovery-password" name="password" type="password" autoComplete="new-password" minLength={15} maxLength={256} required />
         </div>
         <div className="form-group">
           <label htmlFor="recovery-confirm">Confirmar contraseña</label>
-          <input id="recovery-confirm" name="confirm" type="password" autoComplete="new-password" minLength={15} required />
+          <input id="recovery-confirm" name="confirm" type="password" autoComplete="new-password" minLength={15} maxLength={256} required />
         </div>
-      </> : (
-        <div className="form-group">
-          <label htmlFor="recovery-email">Correo electrónico</label>
-          <input id="recovery-email" name="email" type="email" autoComplete="email" required />
-        </div>
-      )}
-      {error && <p className="auth-error" role="alert" aria-live="assertive">{error}</p>}
-      {notice && <p className="form-notice" role="status" aria-live="polite">{notice}</p>}
-      <button type="submit" className="submit-db-btn" disabled={busy}>{busy ? 'Enviando…' : ready ? 'Guardar contraseña' : 'Enviar enlace'}</button>
-    </fieldset></form>
-    {token && <button type="button" className="secondary-auth-btn" style={{ marginTop: '0.75rem', width: '100%' }} disabled={busy} onClick={() => { setToken(null); setError(''); setNotice('') }}>Solicitar otro enlace</button>}
+      </>
+      <button type="submit" className="submit-db-btn" disabled={busy}>{busy ? 'Guardando…' : 'Guardar contraseña'}</button>
+    </fieldset></form>}
+    {error && <p className="auth-error" role="alert" aria-live="assertive">{error}</p>}
+    {notice && <p className="form-notice" role="status" aria-live="polite">{notice}</p>}
+
     <Link className="back-link" to="/login">← Volver al inicio de sesión</Link>
   </section></main>
 }

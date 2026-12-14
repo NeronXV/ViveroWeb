@@ -15,6 +15,8 @@ import {
   recoverCataloging,
   type CatalogingDraft,
 } from './cataloging-service'
+import { PlantCharacteristics } from './PlantCharacteristics'
+import { PlantWizardProgress, PlantWizardSummary } from './PlantWizardParts'
 import { selectedPhotoError } from './photo-selection'
 import { PlantPhoto } from './PlantPhoto'
 import {
@@ -58,6 +60,7 @@ export function CatalogingWizard({
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [feedback, setFeedback] = useState<{ headline: string; details: string; statusType: 'ready' | 'pending' } | null>(null)
 
   // Step 1: Link existing product modal/toggle
@@ -75,13 +78,13 @@ export function CatalogingWizard({
 
   // Unique IDs for accessibility
   const nameId = useId()
-  const presentationId = useId()
   const categoryId = useId()
   const skuId = useId()
   const scientificId = useId()
   const barcodeId = useId()
   const notesId = useId()
   const priceInputId = useId()
+  const quantityInputId = useId()
 
   // Load active draft
   useEffect(() => {
@@ -150,12 +153,14 @@ export function CatalogingWizard({
     }
   }, [photoFile, draft])
 
+  useEffect(()=>()=>guard(false,false),[guard])
+
   // Guard dirty state
   const closed = draft?.status === 'LINKED' || draft?.status === 'PREPARED'
   const readOnly = closed || (draft?.status === 'REVIEW' && !canPublish)
   const pending = pendingCataloging()
   const isDirty = !readOnly && Boolean(initialQuantity !== (draft?.fields.initial_quantity == null ? '' : String(draft.fields.initial_quantity)) || photoFile || (form && draft && (
-    JSON.stringify(form) !== JSON.stringify(initialWizardForm(draft.fields, draft.original_name))
+    Object.keys({...initialWizardForm(draft.fields,draft.original_name),...form}).some(k=>form[k as keyof WizardDraftForm]!==initialWizardForm(draft.fields,draft.original_name)[k as keyof WizardDraftForm])
     || priceInput !== (draft.fields.suggested_price_cents ? (draft.fields.suggested_price_cents / 100).toFixed(2) : '')
   )))
   useEffect(() => {
@@ -220,8 +225,9 @@ export function CatalogingWizard({
   // Step 1 -> Step 2
   const handleProceedToStep2 = async () => {
     if (!draft || !form || busy) return
-    const { valid, errors } = validateStep1(form)
+    const { valid, errors } = validateStep1({...form,presentation:form.presentation||"Pendiente"})
     if (!valid) {
+      setFieldErrors({ name: !form.approved_name.trim() ? 'Indica el nombre común.' : '', category: form.category_id === null ? 'Selecciona una categoría.' : '' })
       setError(errors.join(' '))
       return
     }
@@ -233,6 +239,7 @@ export function CatalogingWizard({
         revision: draft.revision,
         action: 'SAVE',
         fields: {
+          ...form,
           approved_name: form.approved_name.trim(),
           presentation: form.presentation.trim(),
           category_id: form.category_id,
@@ -256,6 +263,7 @@ export function CatalogingWizard({
     if (!draft || busy) return
     setError('')
     setPhotoError('')
+    if(!form?.presentation.trim()){setFieldErrors({presentation:'Selecciona una presentación.'});setError('Selecciona una presentación.');return}
 
     if (photoFile) {
       setBusy(true)
@@ -283,9 +291,12 @@ export function CatalogingWizard({
     let priceCents: number | null = null
     try {
       priceCents = parseWizardPrice(priceInput)
-      if(directNew && (!priceCents || !/^\d+$/.test(initialQuantity) || Number(initialQuantity)>1000000))throw new Error('Indica un precio mayor a cero y la cantidad inicial; escribe 0 si no hay unidades.')
+      if(directNew && !priceCents){setFieldErrors({price:'Indica un precio mayor a cero.'});throw new Error('Indica un precio mayor a cero.')}
+      if(directNew && (!/^\d+$/.test(initialQuantity) || Number(initialQuantity)>1000000)){setFieldErrors({quantity:'Indica una cantidad entera entre 0 y 1000000.'});throw new Error('Indica la cantidad inicial; escribe 0 si no hay unidades.')}
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Precio inválido')
+      const message=e instanceof Error ? e.message : 'Precio inválido'
+      if(!directNew || priceInput.trim()) { try { parseWizardPrice(priceInput) } catch { setFieldErrors({price:message}) } }
+      setError(message)
       return
     }
 
@@ -294,6 +305,7 @@ export function CatalogingWizard({
       const published = await confirmCataloging(draft.id, {
         revision: draft.revision,
         fields: {
+          ...form,
           approved_name: form.approved_name.trim(),
           presentation: form.presentation.trim(),
           category_id: form.category_id,
@@ -331,8 +343,9 @@ export function CatalogingWizard({
     try {
       if (isDirty && !readOnly) {
         if (!fromReceipt && initialQuantity && (!/^\d+$/.test(initialQuantity) || Number(initialQuantity)>1000000)) throw new Error('Indica una cantidad inicial entera entre 0 y 1000000.')
-        await saveCatalogingProgress(draft, {
-            approved_name: form.approved_name.trim(),
+        const saved = await saveCatalogingProgress(draft, {
+            ...form,
+          approved_name: form.approved_name.trim(),
             presentation: form.presentation.trim(),
             category_id: form.category_id,
             internal_code: form.internal_code.trim(),
@@ -342,6 +355,7 @@ export function CatalogingWizard({
             suggested_price_cents: parseWizardPrice(priceInput),
             ...(!fromReceipt ? {initial_quantity:initialQuantity===''?null:Number(initialQuantity)} : {}),
         }, photoFile, setDraft)
+        setForm(initialWizardForm(saved.fields,saved.original_name))
         setPhotoFile(null)
       }
       guard(false, false)
@@ -389,45 +403,8 @@ export function CatalogingWizard({
           </button>
         </div>
 
-        {/* Stepper with progress bar */}
-        <div className="wizard-stepper-container">
-          <div className="wizard-progress-track">
-            <div
-              className="wizard-progress-fill"
-              style={{ width: step === 1 ? '33.3%' : step === 2 ? '66.6%' : '100%' }}
-            />
-          </div>
-          <div className="cataloging-wizard-progress" role="progressbar" aria-valuenow={step} aria-valuemin={1} aria-valuemax={3}>
-            <button
-              type="button"
-              className={`progress-step-item ${step === 1 ? 'active' : 'completed'}`}
-              onClick={() => { if (step > 1 && !busy) setStep(1) }}
-              disabled={busy}
-            >
-              <span className="step-circle">{step > 1 ? '✓' : '1'}</span>
-              <span className="step-label">Identificar</span>
-            </button>
-            <span className="step-connector" aria-hidden="true">→</span>
-            <button
-              type="button"
-              className={`progress-step-item ${step === 2 ? 'active' : step > 2 ? 'completed' : 'pending'}`}
-              onClick={() => { if (step > 2 && !busy) setStep(2) }}
-              disabled={busy || step < 2}
-            >
-              <span className="step-circle">{step > 2 ? '✓' : '2'}</span>
-              <span className="step-label">Fotografía</span>
-            </button>
-            <span className="step-connector" aria-hidden="true">→</span>
-            <button
-              type="button"
-              className={`progress-step-item ${step === 3 ? 'active' : 'pending'}`}
-              disabled={busy || step < 3}
-            >
-              <span className="step-circle">3</span>
-              <span className="step-label">Publicar</span>
-            </button>
-          </div>
-        </div>
+        <h3 className="plant-wizard-name">{form.approved_name || draft.original_name || 'Nueva planta'}</h3>
+        <PlantWizardProgress step={step} busy={busy || Boolean(pending)} onBack={setStep} />
       </header>
 
       {error && <div className="plants-warning" role="alert"><p>{error}</p>{!pending && <button disabled={busy} onClick={() => void handleReload()}>Cargar versión guardada</button>}</div>}
@@ -446,11 +423,11 @@ export function CatalogingWizard({
       {step === 1 && (
         <section className="wizard-step-content" aria-label="Paso 1: Identificar planta">
           <div className="wizard-header-title">
-            <h3>{isNew ? 'Registrar una nueva planta' : 'Completar identificación'}</h3>
+            <h4>Identificación</h4>
             {draft.original_name && draft.original_name !== 'Nueva planta' && draft.original_name.trim().toLowerCase() !== form.approved_name.trim().toLowerCase() ? (
               <p className="wizard-subtitle">Referencia importada: <strong>{draft.original_name}</strong> · Completa los datos comerciales.</p>
             ) : (
-              <p className="wizard-subtitle">Completa el nombre, presentación y categoría para registrar la planta en el catálogo.</p>
+              <p className="wizard-subtitle">Identifica la planta. En el siguiente paso completarás sus cuidados y presentación.</p>
             )}
           </div>
 
@@ -463,37 +440,30 @@ export function CatalogingWizard({
                 maxLength={160}
                 placeholder="Ej. Cuna de Moisés, Ficus lira…"
                 value={form.approved_name}
-                onChange={e => setForm({ ...form, approved_name: e.target.value })}
+                aria-invalid={Boolean(fieldErrors.name)} aria-describedby={fieldErrors.name ? `${nameId}-error` : undefined}
+                onChange={e => { setFieldErrors(old=>({...old,name:''})); setForm({ ...form, approved_name: e.target.value }) }}
               />
             </div>
 
+            {fieldErrors.name && <small id={`${nameId}-error`} className="plant-field-error" role="alert">{fieldErrors.name}</small>}
             <div className="form-group-row">
-              <div className="form-group">
-                <label htmlFor={presentationId}>Presentación *</label>
-                <input
-                  id={presentationId}
-                  required
-                  maxLength={120}
-                  placeholder="Ej. Maceta 6, Bolsa 2L, Colgante…"
-                  value={form.presentation}
-                  onChange={e => setForm({ ...form, presentation: e.target.value })}
-                />
-              </div>
-
               <div className="form-group">
                 <label htmlFor={categoryId}>Categoría *</label>
                 <select
                   id={categoryId}
                   required
                   value={form.category_id ?? ''}
-                  onChange={e => setForm({ ...form, category_id: e.target.value ? Number(e.target.value) : null })}
+                  aria-invalid={Boolean(fieldErrors.category)}
+                  onChange={e => { setFieldErrors(old=>({...old,category:''})); setForm({ ...form, category_id: e.target.value ? Number(e.target.value) : null }) }}
                 >
                   <option value="">Selecciona una categoría…</option>
                   {categories.filter(c => c.isActive).map(c => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
+                {fieldErrors.category && <small className="plant-field-error" role="alert">{fieldErrors.category}</small>}
               </div>
+              <div className="form-group"><label htmlFor={scientificId}>Nombre científico</label><input id={scientificId} maxLength={160} placeholder="Opcional" value={form.scientific_name} onChange={e=>setForm({...form,scientific_name:e.target.value})} /></div>
             </div>
 
             {/* Optional details accordion */}
@@ -501,7 +471,7 @@ export function CatalogingWizard({
               <summary className="wizard-accordion-summary">
                 <div className="wizard-accordion-titles">
                   <span className="wizard-accordion-main-title">Más opciones</span>
-                  <span className="wizard-accordion-subtitle">Opcional: SKU, nombre científico, luz y riego</span>
+                  <span className="wizard-accordion-subtitle">Descripción, código interno y código de barras</span>
                 </div>
                 <span className="wizard-accordion-chevron" aria-hidden="true">▾</span>
               </summary>
@@ -519,17 +489,6 @@ export function CatalogingWizard({
 
                 <div className="form-group-row">
                   <div className="form-group">
-                    <label htmlFor={scientificId}>Nombre científico</label>
-                    <input
-                      id={scientificId}
-                      maxLength={160}
-                      placeholder="Ej. Spathiphyllum wallisii"
-                      value={form.scientific_name}
-                      onChange={e => setForm({ ...form, scientific_name: e.target.value })}
-                    />
-                  </div>
-
-                  <div className="form-group">
                     <label htmlFor={barcodeId}>Código de barras</label>
                     <input
                       id={barcodeId}
@@ -542,12 +501,12 @@ export function CatalogingWizard({
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor={notesId}>Cuidados, notas de identificación o descripción (luz, riego, clima)</label>
+                  <label htmlFor={notesId}>Descripción o notas de identificación</label>
                   <textarea
                     id={notesId}
                     rows={2}
                     maxLength={2000}
-                    placeholder="Observaciones de cuidados (luz directa/indirecta, frecuencia de riego), procedencia o floración…"
+                    placeholder="Descripción de la planta, procedencia o floración…"
                     value={form.description}
                     onChange={e => setForm({ ...form, description: e.target.value })}
                   />
@@ -568,7 +527,7 @@ export function CatalogingWizard({
                 className="plants-primary wizard-cta"
                 disabled={busy}
               >
-                Continuar a Fotografía (Paso 2) →
+                Continuar a cuidados →
               </button>
             </div>
           </form>
@@ -577,11 +536,10 @@ export function CatalogingWizard({
 
       {/* Step 2: Fotografía sin doble guardado */}
       {step === 2 && (
-        <section className="wizard-step-content" aria-label="Paso 2: Fotografía de la planta">
-          <div className="wizard-header-title">
-            <h3>Fotografía de la planta</h3>
-            <p className="wizard-subtitle">{form.approved_name} · {form.presentation}</p>
-          </div>
+        <section className="wizard-step-content" aria-label="Paso 2: Características y presentación">
+          <PlantCharacteristics value={form} onChange={v=>{setFieldErrors(old=>({...old,presentation:''}));setForm({...form,...v,presentation:v.presentation??''})}} />
+          {fieldErrors.presentation && <small className="plant-field-error" role="alert">{fieldErrors.presentation}</small>}
+          <h4>Fotografía</h4>
 
           <div className="wizard-photo-container">
             {photoPreview ? (
@@ -666,30 +624,16 @@ export function CatalogingWizard({
       {step === 3 && (
         <section className="wizard-step-content" aria-label="Paso 3: Precio, Existencia y Publicar">
           <div className="wizard-header-title">
-            <h3>Precio y confirmar</h3>
+            <h4>Precio y publicación</h4>
             <p className="wizard-subtitle">Completa los datos para habilitar la planta. Las cantidades de compras recibidas se conservan.</p>
           </div>
 
-          {/* Plant summary card */}
-          <div className="wizard-summary-card">
-            {photoPreview ? (
-              <img src={photoPreview} alt="" className="summary-thumb" />
-            ) : (
-              <div className="summary-thumb-placeholder">🌿</div>
-            )}
-            <div className="summary-details">
-              <h4>{form.approved_name}</h4>
-              <p className="summary-meta">
-                <strong>{form.presentation}</strong> · {selectedCategoryName}
-              </p>
-              <p className="summary-sku">
-                SKU: {form.internal_code || 'Se autogenerará al publicar'}
-              </p>
-            </div>
-          </div>
-
+          <PlantWizardSummary name={form.approved_name} category={selectedCategoryName} presentation={form.presentation}
+            scientificName={form.scientific_name} photo={photoPreview ? <img src={photoPreview} alt={`Foto de ${form.approved_name}`} /> : undefined}
+            care={[form.light_type ?? '', form.watering_advice ? `Riego: ${form.watering_advice} · orientativo` : '', form.recommended_climate ?? '']} />
+          <p className="plant-branch-note">Sucursal: <strong>{accessContext?.branch?.name ?? 'Consulta tu sucursal'}</strong></p>
           <div className="wizard-commercial-fields">
-            {directNew&&<label>Cantidad inicial en esta sucursal<input inputMode="numeric" value={initialQuantity} onChange={e=>setInitialQuantity(e.target.value)} placeholder="Incluye 0 si no hay unidades" /><small>Se registra una sola vez al crear la planta, sin aprobación adicional.</small></label>}
+            {directNew&&<div className="form-group"><label htmlFor={quantityInputId}>Cantidad inicial en esta sucursal</label><input id={quantityInputId} inputMode="numeric" aria-invalid={Boolean(fieldErrors.quantity)} aria-describedby={`${quantityInputId}-hint`} value={initialQuantity} onChange={e=>{setFieldErrors(old=>({...old,quantity:''}));setInitialQuantity(e.target.value)}} placeholder="Incluye 0 si no hay unidades" /><small id={`${quantityInputId}-hint`}>Se registra una sola vez al crear la planta, sin aprobación adicional.</small>{fieldErrors.quantity && <small className="plant-field-error" role="alert">{fieldErrors.quantity}</small>}</div>}
             <div className="form-group">
               <label htmlFor={priceInputId}>Precio de venta ($ MXN)</label>
               <input
@@ -698,8 +642,10 @@ export function CatalogingWizard({
                 inputMode="decimal"
                 placeholder={directNew?'Ej. 120.00':'Ej. 120.00 (Opcional)'}
                 value={priceInput}
-                onChange={e => setPriceInput(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.price)}
+                onChange={e => {setFieldErrors(old=>({...old,price:''}));setPriceInput(e.target.value)}}
               />
+              {fieldErrors.price && <small className="plant-field-error" role="alert">{fieldErrors.price}</small>}
               <small className="field-hint">
                 {directNew?'Necesario para habilitar la planta. Puedes guardar un borrador si aún no lo tienes.':'Si no lo tienes ahora, déjalo vacío y confírmalo después en la ficha.'}
               </small>
@@ -707,6 +653,8 @@ export function CatalogingWizard({
 
           </div>
 
+          <p className="plant-publication-note">{directNew ? 'Guardar y habilitar crea o completa la ficha y registra la cantidad inicial una sola vez.' : 'Confirmar publica o vincula la ficha. Conserva las cantidades que ya fueron recibidas.'} La disponibilidad se confirma según la sucursal y su control de inventario; no se promete saldo ni descuento automático.</p>
+          <button type="button" className="plants-text-button" disabled={busy} onClick={()=>void handleSaveAndExit()}>Guardar borrador</button>
           <div className="wizard-actions wizard-actions-split">
             <button
               type="button"

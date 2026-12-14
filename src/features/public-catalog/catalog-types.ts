@@ -36,6 +36,7 @@ export interface PublicCatalogProduct {
   }
   image: PublicCatalogImage | null
   activePromotion: PublicCatalogPromotion | null
+  plantDetails?: { availability?: 'UNKNOWN'|'AVAILABLE_IN_BRANCH'|'UNAVAILABLE'; presentation: string | null; maximum_height_cm: number | null; special_care: string }
   publicationStatus: 'LISTED'
 }
 

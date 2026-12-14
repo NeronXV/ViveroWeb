@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { PasswordResetDialog } from './PasswordResetDialog'
+import { canResetStaff } from './password-recovery-service'
 import { useAuth } from '../auth/useAuth'
 import { hasCapability } from '../access/access-helpers'
 import { type UserRole } from '../access/access-types'
@@ -501,6 +503,9 @@ export function StaffDirectory({ active, canAssignRoles }: { active: boolean; ca
 
   const canManageUsers = hasCapability(accessContext, 'MANAGE_USERS')
 
+  const [resetStaff, setResetStaff] = useState<AdminStaffMember | null>(null)
+  const closeReset = useCallback(() => setResetStaff(null), [])
+
   // Modales
   const [isBranchModalOpen, setIsBranchModalOpen] = useState(false)
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false)
@@ -957,71 +962,20 @@ export function StaffDirectory({ active, canAssignRoles }: { active: boolean; ca
                       </td>
                       {(canManageUsers || canAssignRoles) && (
                         <td style={{ textAlign: 'center' }}>
-                          <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-                            {canManageUsers && (
-                              <button
-                                type="button"
-                                className="mini-action-btn"
-                                onClick={() => handleBranchOpen(member)}
-                                disabled={isAssignDisabled}
-                                title={
-                                  disabledByHierarchy
-                                    ? 'La jerarquía ADMIN/OWNER protege a este usuario'
-                                    : disabledSelf
-                                    ? 'No puedes reasignar tu propia sucursal'
-                                    : disabledByMutation
-                                    ? 'Operación en curso para este usuario'
-                                    : inactiveAssignCheck.disabled
-                                    ? inactiveAssignCheck.reason ?? ''
-                                    : 'Asignar sucursal'
-                                }
-                              >
-                                🏬 Sucursal
-                              </button>
-                            )}
-                            {canAssignRoles && (
-                              <button
-                                type="button"
-                                className="mini-action-btn primary"
-                                onClick={() => handleRoleOpen(member)}
-                                disabled={isAssignDisabled}
-                                title={
-                                  disabledByHierarchy
-                                    ? 'La jerarquía ADMIN/OWNER protege a este usuario'
-                                    : disabledSelf
-                                    ? 'No puedes cambiar tu propio rol'
-                                    : disabledByMutation
-                                    ? 'Operación en curso para este usuario'
-                                    : inactiveAssignCheck.disabled
-                                    ? inactiveAssignCheck.reason ?? ''
-                                    : 'Asignar rol'
-                                }
-                              >
-                                🏷️ Rol
-                              </button>
-                            )}
-                            {canManageUsers && (
-                              <button
-                                type="button"
-                                className="mini-action-btn"
-                                style={{
-                                  borderColor: member.isActive ? 'rgba(239, 68, 68, 0.4)' : '#10b981',
-                                  color: member.isActive ? '#ef4444' : '#10b981',
-                                }}
-                                onClick={() => handleToggleActiveOpen(member)}
-                                disabled={activeCheck.disabled}
-                                title={
-                                  activeCheck.disabled
-                                    ? activeCheck.reason ?? ''
-                                    : member.isActive
-                                    ? 'Desactivar trabajador'
-                                    : 'Activar trabajador'
-                                }
-                              >
-                                {member.isActive ? 'Pausar' : 'Activar'}
-                              </button>
-                            )}
-                          </div>
+                          <select className="staff-actions" aria-label={`Acciones para ${member.fullName}`} value="" disabled={disabledByMutation}
+                            onChange={event => {
+                              const action = event.target.value
+                              if (action === 'branch') handleBranchOpen(member)
+                              if (action === 'role') handleRoleOpen(member)
+                              if (action === 'password') setResetStaff(member)
+                              if (action === 'active') handleToggleActiveOpen(member)
+                            }}>
+                            <option value="" disabled>Acciones</option>
+                            {canManageUsers && <option value="branch" disabled={isAssignDisabled}>Cambiar sucursal</option>}
+                            {canAssignRoles && <option value="role" disabled={isAssignDisabled}>Cambiar rol</option>}
+                            {canManageUsers && canAssignRoles && <option value="password" disabled={!canResetStaff(accessContext?.userId ?? null, accessContext?.role?.name ?? null, member)}>Restablecer contraseña</option>}
+                            {canManageUsers && <option value="active" disabled={activeCheck.disabled}>{member.isActive ? 'Pausar usuario' : 'Activar usuario'}</option>}
+                          </select>
                         </td>
                       )}
                     </tr>
@@ -1399,6 +1353,8 @@ export function StaffDirectory({ active, canAssignRoles }: { active: boolean; ca
           </div>
         </div>
       )}
+
+      {resetStaff && <PasswordResetDialog key={resetStaff.id} staff={resetStaff} onClose={closeReset} />}
 
       {/* Contenedor aria-live oculto para confirmación accesible */}
       <div className="sr-only" role="status" aria-live="polite">

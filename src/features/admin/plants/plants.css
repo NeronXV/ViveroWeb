@@ -743,9 +743,9 @@
 }
 .wizard-cta {
   width: 100%;
-  min-height: 50px;
+  min-height: 46px;
   padding: 14px !important;
-  font-size: 1.05rem !important;
+  font-size: .95rem !important;
   font-weight: 700;
   border-radius: 14px !important;
   background: #1b4332 !important;
@@ -756,9 +756,9 @@
   background: #143527 !important;
 }
 .wizard-cta-publish {
-  min-height: 50px;
-  padding: 14px 28px !important;
-  font-size: 1.05rem !important;
+  min-height: 46px;
+  padding: 11px 18px !important;
+  font-size: .95rem !important;
   font-weight: 700;
   background: #1b4332 !important;
   color: #ffffff !important;
@@ -772,7 +772,7 @@
   transform: translateY(-1px);
 }
 .wizard-btn-secondary {
-  min-height: 50px;
+  min-height: 46px;
   background: #f1f5f0;
   color: #2d452b;
   border: 1px solid #c2cdc0;
@@ -886,3 +886,68 @@
 .wizard-suggestions button.selected { border:2px solid #246b42; background:#eaf5ed; }
 .wizard-suggestions .plant-photo { width:52px; height:52px; flex:none; }
 .wizard-suggestions small { display:block; opacity:.7; }
+
+.plant-characteristics { display: grid; gap: 1rem; margin-block: 1rem; }
+.plant-characteristics label { display: flex; flex-direction: column; gap: .4rem; font-weight: 600; }
+.plant-characteristics input, .plant-characteristics select, .plant-characteristics textarea {
+  box-sizing: border-box; width: 100%; min-height: 44px; padding: .75rem;
+  border: 1px solid var(--border-color, #d9dfd5); border-radius: 10px;
+  background: var(--surface, #fff); color: var(--text-primary, #243829); font: inherit;
+}
+.plant-characteristics small { color: var(--text-secondary, #596653); }
+
+/* Compact plant forms, scoped away from the public catalog cards. */
+.plants-workspace .cataloging-wizard { max-width: 960px; padding: clamp(14px, 2vw, 24px); }
+.cataloging-wizard .plant-wizard-name { font-size: clamp(1.2rem, 2.4vw, 1.5rem); margin: 10px 0 14px; overflow-wrap: anywhere; }
+.plant-wizard-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 12px 0 18px; }
+.plants-workspace .plant-wizard-steps button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 4px; min-height: 44px; font-size: .8rem; background: #edf2e9; border-color: #d9e2d5; }
+.plant-wizard-steps button span { display: grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; width: 22px; height: 22px; flex-shrink: 0; }
+.plants-workspace .plant-wizard-steps button[aria-current=step],
+.plants-workspace .plant-wizard-steps button[aria-current=step]:hover:not(:disabled) { color: white; background: var(--plant-green); border-color: var(--plant-green); }
+.cataloging-wizard .wizard-step-content, .cataloging-wizard .wizard-form { gap: 14px; }
+.cataloging-wizard .wizard-header-title { margin-bottom: 0; }
+.cataloging-wizard .wizard-header-title h4 { margin-bottom: 5px; }
+.cataloging-wizard .wizard-subtitle, .plant-publication-note, .plant-branch-note { font-size: .85rem; line-height: 1.5; color: var(--plant-muted); }
+.plant-wizard-body { border: 0; padding: 0; margin: 0; min-width: 0; }
+.plant-characteristics { gap: 14px; margin: 0; }
+.plant-presentation-field { display: grid; gap: 6px; }
+.plant-choice-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.plant-choice-group legend { display: flex; align-items: center; gap: 7px; margin-bottom: 8px; padding: 0; font-size: .88rem; font-weight: 650; }
+.plant-care-icon { width: 22px; height: 22px; flex-shrink: 0; color: var(--plant-green, #204e40); }
+.plant-choice-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 7px; }
+.plants-workspace .plant-choice { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; border: 1px solid #cbd6c8; border-radius: 10px; background: #fff; text-align: center; padding: 8px; cursor: pointer; font-size: .85rem; font-weight: 500; }
+.plants-workspace .plant-choice input[type=radio] { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
+.plants-workspace .plant-choice:has(input:checked) { border-color: #204e40; background: #e7f1e9; color: #163d2c; box-shadow: inset 0 0 0 1px #204e40; font-weight: 700; }
+.plant-choice:has(input:focus-visible) { outline: 3px solid #7d9674; outline-offset: 2px; }
+.plant-choice:has(input:disabled) { cursor: default; opacity: .65; }
+.plant-custom-value { margin-top: 8px; }
+.plant-care-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start; gap: 14px; }
+.plant-care-details textarea { min-height: 76px; }
+.cataloging-wizard .wizard-photo-container { padding: 14px; gap: 12px; }
+.cataloging-wizard .wizard-photo-placeholder { min-height: 125px; padding: 16px; }
+.cataloging-wizard .wizard-photo-img { max-height: 230px; object-fit: contain; }
+.cataloging-wizard .plant-photo-hero { max-height: 250px; aspect-ratio: 2; border-radius: 12px; }
+.cataloging-wizard .wizard-photo-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cataloging-wizard .wizard-photo-btn { min-height: 44px; padding: 10px; font-size: .85rem; }
+.cataloging-wizard .wizard-photo-btn input[type=file] { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; }
+.wizard-photo-btn:focus-within { outline: 3px solid #7d9674; outline-offset: 3px; }
+.plant-wizard-preview { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: start; gap: 14px; padding: 14px; background: #f0f5ed; border: 1px solid #d9e3d4; border-radius: 14px; }
+.plant-wizard-preview-photo { display: grid; place-items: center; width: 84px; height: 100px; background: #e0e9dc; border-radius: 10px; overflow: hidden; }
+.plant-wizard-preview-photo img { width: 100%; height: 100%; object-fit: cover; }
+.plant-wizard-preview-photo .plant-care-icon { width: 36px; height: 36px; }
+.plant-wizard-preview small { font-size: .72rem; color: var(--plant-muted); }
+.plant-wizard-preview h4 { margin: 3px 0 5px; overflow-wrap: anywhere; }
+.plant-wizard-preview p, .plant-wizard-preview li { font-size: .82rem; line-height: 1.4; overflow-wrap: anywhere; }
+.plant-wizard-preview ul { padding-left: 16px; margin: 6px 0 0; }
+.plant-scientific { font-style: italic; color: var(--plant-muted); }
+.plants-workspace .plant-field-error { color: #9b2924; font-size: .82rem; }
+.plants-workspace [aria-invalid=true] { border-color: #9b2924; }
+@media (max-width: 768px) {
+  .cataloging-wizard .wizard-actions { position: static; margin: 8px 0 0; padding: 12px 0 0; box-shadow: none; background: transparent; border-radius: 0; }
+  .cataloging-wizard .wizard-actions-split { flex-direction: row; align-items: stretch; }
+  .cataloging-wizard .wizard-actions-split > button { flex: 1; width: auto; min-width: 0; font-size: .85rem !important; padding: 10px !important; }
+  .plant-choice-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plant-care-details { grid-template-columns: 1fr; }
+}
+
+.plants-workspace .plants-header-compact { justify-content: flex-end; margin-bottom: 10px; }

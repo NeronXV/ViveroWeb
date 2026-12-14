@@ -31,7 +31,15 @@ no es una lectura automática para ajustes pequeños y aislados.
 - [README](../../README.md): navegación general; [HANDOFF](HANDOFF.md): estado para
   retomar trabajo; [AGENTS](../../AGENTS.md): reglas obligatorias. No duplicar sus listados.
 
-## Referencia estable, no comprobación en vivo
+## Producción oficial 1.0
+
+[Entrega verificada](../../../ViveroApp/docs/ai/PUBLICACION-OFICIAL-DULCINEA-1.0.md):
+Panel/catálogo/API publicados y migraciones 041/042 aplicadas el 23 de octubre
+de 2026 UTC. Respaldo externo y restauración real aprobados; fuentes Web preservadas,
+27 archivos publicados contrastados. APK oficial pendiente sólo de firma.
+Sustituye candidato local; no autoriza repetir operaciones productivas.
+
+## Referencia histórica anterior a la publicación 1.0
 
 Etiqueta compartida `prod-reception-pdf-2026-10-20`; Web corresponde al commit
 `c5e7935e6de2b0bf853747ed280c01a6c1845faa` y API al

@@ -1,3 +1,4 @@
+import { PlantCharacteristics, type PlantExtras } from './PlantCharacteristics'
 import { PlantHistory } from './PlantHistory'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { AdminCategory, AdminProduct } from '../admin-catalog-types'
@@ -8,9 +9,10 @@ import type { InventoryPermissions } from '../inventory-preparation-service'
 import { InventoryCountReview } from '../InventoryCountReview'
 import { ProductQrLabelDialog } from '../ProductQrLabelDialog'
 import { isValidLabelInternalCode } from '../product-qr-label'
-import { activatePlant, fetchEditablePlant, fetchPlantPreparation, patchPlant, preparationLabels, stateLabels, type PlantPreparation } from './plants-service'
+import { activatePlant, fetchEditablePlant, fetchPlantPreparation, fetchPlantPhoto, patchPlant, preparationLabels, stateLabels, type PlantPreparation } from './plants-service'
 import { draftFromPlant, plantPatch, preserveEditedDraft, type PlantDraft } from './plants-model'
 import { PlantPhoto } from './PlantPhoto'
+import { PlantWizardProgress, PlantWizardSummary } from './PlantWizardParts'
 import { selectedPhotoError, photoSaveError } from './photo-selection'
 import { pesosToCents } from '../admin-catalog-parser'
 
@@ -40,25 +42,35 @@ function ProductCompletionWizard(props: PlantDetailProps) {
   </div>
   return <LoadedProductCompletionWizard {...props} product={saved} />
 }
-function LoadedProductCompletionWizard({ product, preparation, categories, canPrice, permissions, guard, onSaved, onBack, onCount, onInventory, onReception }: PlantDetailProps) {
+function LoadedProductCompletionWizard({ product, preparation, categories, branchName, canPrice, permissions, guard, onSaved, onBack, onCount, onInventory, onReception }: PlantDetailProps) {
   const split=product.commonName.lastIndexOf(' · ')
   const [step,setStep]=useState(1),[name,setName]=useState(split<0?product.commonName:product.commonName.slice(0,split))
   const [presentation,setPresentation]=useState(split<0?'':product.commonName.slice(split+3))
   const [category,setCategory]=useState(product.categoryId),[description,setDescription]=useState(product.description)
   const [scientific,setScientific]=useState(product.scientificName??'')
+  const [extras,setExtras]=useState<PlantExtras>(product.plantDetails??{})
   const [light,setLight]=useState(product.lightType),[watering,setWatering]=useState(product.wateringAdvice)
   const [price,setPrice]=useState(product.priceCents>0?(product.priceCents/100).toFixed(2):'')
   const [file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('')
   const [base,setBase]=useState(product),[currentPrep,setCurrentPrep]=useState(preparation),[done,setDone]=useState(false)
   const [showQr,setShowQr]=useState(false)
   const [preview,setPreview]=useState<string|null>(null)
+  const [savedPreview,setSavedPreview]=useState<string|null>(null)
+  const [priceError,setPriceError]=useState('')
+  useEffect(()=>{
+    setSavedPreview(null)
+    if(!base.image?.id)return
+    const controller=new AbortController();let url:string|null=null
+    fetchPlantPhoto(base.image.id,controller.signal).then(blob=>{if(!controller.signal.aborted){url=URL.createObjectURL(blob);setSavedPreview(url)}}).catch(()=>{})
+    return()=>{controller.abort();if(url)URL.revokeObjectURL(url)}
+  },[base.image?.id])
   useEffect(()=>{if(!file){setPreview(null);return}const url=URL.createObjectURL(file);setPreview(url);return()=>URL.revokeObjectURL(url)},[file])
   useEffect(()=>{const cut=base.commonName.lastIndexOf(' · ')
     guard(!done&&(Boolean(file)||name!==(cut<0?base.commonName:base.commonName.slice(0,cut))||presentation!==(cut<0?'':base.commonName.slice(cut+3))
       ||category!==base.categoryId||description!==base.description||scientific!==(base.scientificName??'')
-      ||light!==base.lightType||watering!==base.wateringAdvice
+      ||light!==base.lightType||watering!==base.wateringAdvice||JSON.stringify(extras)!==JSON.stringify(base.plantDetails??{})
       ||price!==(base.priceCents>0?(base.priceCents/100).toFixed(2):'')),busy)
-  },[file,name,presentation,category,description,scientific,light,watering,price,base,busy,guard,done])
+  },[file,name,presentation,category,description,scientific,light,watering,extras,price,base,busy,guard,done])
   const upload=async()=>{
     if(!file)return base
     if(!base.editRevision)throw new Error('Consulta la versión guardada antes de continuar.')
@@ -70,10 +82,11 @@ function LoadedProductCompletionWizard({ product, preparation, categories, canPr
     if(busy||pendingProductConfirmation())return
     setBusy(true);setError('')
     try{
-      const cents=price.trim()?pesosToCents(price):0
-      if(!Number.isSafeInteger(cents)||cents<0)throw new Error('Revisa el precio.')
+      let cents=0
+      try{cents=price.trim()?pesosToCents(price):0;if(!Number.isSafeInteger(cents)||cents<0)throw new Error('Revisa el precio.')}catch{setPriceError('Revisa el precio en pesos y centavos.');throw new Error('Revisa el precio.')}
+      setPriceError('')
       const current=await upload()
-      await confirmProduct(product.id,{revision:current.editRevision!,fields:{common_name:`${name.trim()} · ${presentation.trim()}`,category_id:Number(category),
+      await confirmProduct(product.id,{revision:current.editRevision!,fields:{...Object.fromEntries(Object.entries(extras).filter(([k])=>k!=='presentation')),common_name:`${name.trim()} · ${(extras.presentation??presentation).trim()}`,category_id:Number(category),
         description:description.trim(),scientific_name:scientific.trim()||null,light_type:light.trim(),watering_advice:watering.trim()},price_cents:cents})
       const [saved,prep]=await Promise.all([fetchEditablePlant(product.id),fetchPlantPreparation(product.id,preparation.branchId)])
       setBase(saved);setCurrentPrep(prep);setDone(true);onSaved(saved,prep);guard(false,false)
@@ -88,43 +101,50 @@ function LoadedProductCompletionWizard({ product, preparation, categories, canPr
   }
   return <div className="cataloging-wizard plant-product-wizard" aria-label="Asistente para completar planta">
     <button type="button" className="plants-back" disabled={busy} onClick={onBack}>← Volver a Plantas</button>
-    <h3>Paso {step} de 3 · {['Identificar','Fotografía','Precio y confirmar'][step-1]}</h3>
+    <h3 className="plant-wizard-name">{name || 'Completar planta'}</h3>
+    <PlantWizardProgress step={step} busy={busy||pendingProductConfirmation()} onBack={setStep} />
     {error&&<p className="plants-warning" role="alert">{error}</p>}
     {notice&&<p className="plants-notice" role="status">{notice}</p>}
     {!currentPrep.ready&&<div className="plant-preparation"><strong>Pendiente para vender en esta sucursal</strong><ul>{currentPrep.reasons.map(reason=><li key={reason}>{preparationLabels[reason]}</li>)}</ul><p>Guardar la ficha y aprobar un conteo son pasos distintos. Tener existencias no sustituye la habilitación de venta.</p></div>}
     {pendingProductConfirmation()&&<div className="plants-warning"><p>Hay una publicación sin comprobar.</p><button type="button" disabled={busy} onClick={()=>void recover()}>Comprobar publicación</button></div>}
-    {done?<div role="status" className="wizard-feedback-banner"><strong>{currentPrep.ready?'Planta lista para vender':'Ficha guardada; preparación de venta pendiente'}</strong>
+    <fieldset className="plant-wizard-body" disabled={busy||pendingProductConfirmation()}>{done?<div role="status" className="wizard-feedback-banner"><strong>{currentPrep.ready?'Planta lista para vender':'Ficha guardada; preparación de venta pendiente'}</strong>
       {!currentPrep.initialCountConfirmed&&<p>{currentPrep.priceConfirmed?'Solo falta confirmar el conteo inicial de esta sucursal.':'Faltan el precio y el conteo inicial para venderla.'}</p>}
       {currentPrep.initialCountConfirmed&&!currentPrep.ready&&<p>Revisa el precio o la preparación comercial para venderla.</p>}
       {!currentPrep.initialCountConfirmed&&permissions.canRecordCount&&<button type="button" className="plants-primary" onClick={onCount}>Confirmar conteo inicial</button>}
       <button type="button" className="plants-secondary" onClick={onBack}>Volver a Plantas</button></div>:<>
       {step===1&&<section className="wizard-step-content"><label>Nombre<input value={name} maxLength={160} onChange={e=>setName(e.target.value)} /></label>
-        <label>Presentación<input value={presentation} maxLength={120} onChange={e=>setPresentation(e.target.value)} /></label>
         <label>Categoría<select value={category} onChange={e=>setCategory(e.target.value)}>{categories.filter(c=>c.isActive).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-        <button type="button" className="plants-primary" disabled={!name.trim()||!presentation.trim()||!category||busy} onClick={()=>setStep(2)}>Continuar a fotografía</button></section>}
-      {step===2&&<section className="wizard-step-content"><PlantPhoto hero imageId={base.image?.id} name={base.commonName} preview={preview} />
+        <label>Nombre científico<input value={scientific} maxLength={160} placeholder="Opcional" onChange={e=>setScientific(e.target.value)} /></label>
+        <button type="button" className="plants-primary" disabled={!name.trim()||!category||busy} onClick={()=>setStep(2)}>Continuar a fotografía</button></section>}
+      {step===2&&<section className="wizard-step-content"><PlantCharacteristics value={{...extras,presentation:extras.presentation??presentation}} onChange={v=>{setExtras(v);setPresentation(v.presentation??'');setLight(v.light_type??'');setWatering(v.watering_advice??'')}} /><h4>Fotografía</h4><PlantPhoto hero name={base.commonName} preview={preview||savedPreview} previewSaved={!preview} />
+        <div className="wizard-photo-buttons">
         <label className="plants-file-button">Tomar foto<input type="file" capture="environment" accept="image/jpeg,image/png,image/webp" onChange={e=>{const f=e.target.files?.[0];if(f){const problem=selectedPhotoError(f);if(problem)setError(problem);else setFile(f)}}} /></label>
         <label className="plants-file-button secondary">Elegir fotografía<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{const f=e.target.files?.[0];if(f){const problem=selectedPhotoError(f);if(problem)setError(problem);else setFile(f)}}} /></label>
-        <div className="wizard-actions"><button type="button" className="plants-secondary" onClick={()=>setStep(1)}>Atrás</button><button type="button" className="plants-primary" onClick={()=>setStep(3)}>Continuar a precio</button></div></section>}
-      {step===3&&<section className="wizard-step-content"><p>{name} · {presentation}</p><label>Precio de venta (MXN)<input inputMode="decimal" value={price} disabled={!canPrice} onChange={e=>setPrice(e.target.value)} /></label>
-        <p>Confirmar la ficha no cambia la existencia.</p><div className="wizard-actions"><button type="button" className="plants-secondary" onClick={()=>setStep(2)}>Atrás</button>
+        </div>
+        <div className="wizard-actions"><button type="button" className="plants-secondary" onClick={()=>setStep(1)}>Atrás</button><button type="button" className="plants-primary" disabled={!presentation.trim()} onClick={()=>setStep(3)}>Continuar a precio</button></div></section>}
+      {step===3&&<section className="wizard-step-content">
+        <PlantWizardSummary name={name} category={categories.find(c=>c.id===category)?.name??'Sin categoría'} presentation={presentation} scientificName={scientific}
+          photo={preview||savedPreview?<img src={(preview||savedPreview)!} alt={`Foto de ${name}`} />:undefined} care={[light,watering?`Riego: ${watering} · orientativo`:'',extras.recommended_climate??'']} />
+        <p className="plant-branch-note">Sucursal: <strong>{branchName}</strong></p>
+        <label>Precio de venta (MXN)<input inputMode="decimal" value={price} aria-invalid={Boolean(priceError)} disabled={!canPrice} onChange={e=>{setPriceError('');setPrice(e.target.value)}} /></label>
+        {priceError&&<small className="plant-field-error" role="alert">{priceError}</small>}
+        <p className="plant-publication-note">Confirmar la ficha conserva la existencia registrada. Si falta precio o conteo inicial, la preparación comercial queda pendiente. La disponibilidad depende de la sucursal y de su control de inventario.</p><div className="wizard-actions"><button type="button" className="plants-secondary" onClick={()=>setStep(2)}>Atrás</button>
           <button type="button" className="plants-primary" disabled={busy||!canPrice||pendingProductConfirmation()} onClick={()=>void confirm()}>{busy?'Guardando…':'Confirmar y publicar'}</button></div></section>}
       <details className="plant-more-details"><summary>Más opciones</summary>
-        <label>Nombre científico<input value={scientific} onChange={e=>setScientific(e.target.value)} /></label>
         <label>Cuidados o descripción<textarea value={description} onChange={e=>setDescription(e.target.value)} /></label>
-        <label>Luz<input value={light} onChange={e=>setLight(e.target.value)} /></label>
-        <label>Riego<textarea value={watering} onChange={e=>setWatering(e.target.value)} /></label>
         <button type="button" className="plants-secondary" disabled={!isValidLabelInternalCode(base.internalCode)} onClick={()=>setShowQr(true)}>Ver QR</button>
         {currentPrep.initialCountConfirmed&&permissions.canRecordCount&&<button type="button" className="plants-secondary" onClick={onCount}>Conteo manual adicional</button>}
         {onInventory&&<button type="button" className="plants-secondary" onClick={onInventory}>Ver inventario e historial</button>}
         {onReception&&permissions.canReceive&&<button type="button" className="plants-secondary" onClick={onReception}>Recepción</button>}
       </details>
     </>}
+    </fieldset>
     {showQr&&<ProductQrLabelDialog products={[base]} onClose={()=>setShowQr(false)} />}
   </div>
 }
 function PlantDetailLegacy({ product, preparation, categories, balance, branchName, canPrice, permissions, guard, onSaved, onStockUpdated, onNext, onBack, onCount, onInventory, onReception }: PlantDetailProps) {
   const [base, setBase] = useState(product), [draft, setDraft] = useState(() => draftFromPlant(product))
+  const [loaded,setLoaded]=useState(false)
   const [file, setFile] = useState<File | null>(null), [preview, setPreview] = useState<string | null>(null)
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState(''), [error, setError] = useState<string | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null), [showQr, setShowQr] = useState(false)
@@ -137,7 +157,7 @@ function PlantDetailLegacy({ product, preparation, categories, balance, branchNa
   useEffect(() => { live.current = true; return () => { live.current = false } }, [])
   useEffect(() => {
     let active = true
-    fetchEditablePlant(product.id).then(p => { if (active) { setBase(p); setDraft(draftFromPlant(p)) } })
+    fetchEditablePlant(product.id).then(p => { if (active) { setBase(p); setDraft(draftFromPlant(p));setLoaded(true) } })
       .catch(e => { if (active) { setError(catalogingError(e)); setUncertain(true) } })
     return () => { active = false }
   }, [product.id])
@@ -180,7 +200,7 @@ function PlantDetailLegacy({ product, preparation, categories, balance, branchNa
   }
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (busy || uncertain || !base.editRevision) return
+    if (busy || uncertain || !loaded || !base.editRevision) return
     const following = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'next'
     setBusy(true); setError(null); setNotice(''); guard(dirty, true)
     let saved: AdminProduct
@@ -281,13 +301,14 @@ function PlantDetailLegacy({ product, preparation, categories, balance, branchNa
         {notice && !['Fotografía guardada en el servidor.', 'Ficha y fotografía guardadas en el servidor.'].includes(notice) && <p className="plants-notice" role="status">{notice}</p>}{error && <p className="plants-warning" role="alert">{error}</p>}
         {uncertain && <button type="button" className="plants-secondary" disabled={busy} onClick={checkSaved}>Comprobar datos guardados</button>}
         <form className="plant-edit-form" onSubmit={save} aria-busy={busy}>
-          <fieldset disabled={busy || uncertain || !base.editRevision}><legend>Información de la planta</legend><label><span>Nombre</span><input required minLength={2} maxLength={160} value={draft.common_name} onChange={e => field('common_name', e.target.value)} /></label>
+          <fieldset disabled={busy || uncertain || !loaded || base.id!==product.id || !base.editRevision}><legend>Información de la planta</legend><label><span>Nombre</span><input required minLength={2} maxLength={160} value={draft.common_name} onChange={e => field('common_name', e.target.value)} /></label>
             <div className="plant-price-field"><label><span>Precio de venta · MXN</span><input inputMode="decimal" placeholder="Precio pendiente" value={draft.price} disabled={!canPrice} onChange={e => field('price', e.target.value)} /></label><small>{preparation.priceConfirmed ? 'Precio confirmado' : 'Precio pendiente de confirmar'}{!canPrice ? ' · Sólo consulta con tus permisos actuales.' : ''}</small>
               {canPrice && !preparation.priceConfirmed && product.priceCents > 0 && <label className="plants-checkbox"><input type="checkbox" checked={confirmPrice} onChange={e => setConfirmPrice(e.target.checked)} />Confirmar este precio al guardar</label>}
             </div>
           </fieldset>
-          <div className="plant-save-actions"><button className="plants-primary" type="submit" value="next" disabled={busy || uncertain || !base.editRevision}>{busy ? 'Guardando…' : 'Guardar y siguiente'}</button><button className="plants-text-button" type="submit" value="save" disabled={busy || uncertain || !base.editRevision}>Guardar ficha</button></div>
-          <fieldset disabled={busy || uncertain || !base.editRevision}><legend className="sr-only">Detalles adicionales</legend><details className="plant-more-details"><summary>Más detalles</summary><label><span>Categoría</span><select aria-label="Categoría" value={draft.category_id} onChange={e => field('category_id', e.target.value)}>{categories.map(c => <option key={c.id} value={c.id}>{c.name}{!c.isActive ? ' · Inactiva' : ''}</option>)}</select></label>
+          <div className="plant-save-actions"><button className="plants-primary" type="submit" value="next" disabled={busy || uncertain || !loaded || base.id!==product.id || !base.editRevision}>{busy ? 'Guardando…' : 'Guardar y siguiente'}</button><button className="plants-text-button" type="submit" value="save" disabled={busy || uncertain || !loaded || base.id!==product.id || !base.editRevision}>Guardar ficha</button></div>
+          <fieldset disabled={busy || uncertain || !loaded || base.id!==product.id || !base.editRevision}><legend>Características y presentación</legend><PlantCharacteristics value={draft} onChange={v=>setDraft({...draft,...v})} /></fieldset>
+          <fieldset disabled={busy || uncertain || !loaded || base.id!==product.id || !base.editRevision}><legend className="sr-only">Detalles adicionales</legend><details className="plant-more-details"><summary>Más detalles</summary><label><span>Categoría</span><select aria-label="Categoría" value={draft.category_id} onChange={e => field('category_id', e.target.value)}>{categories.map(c => <option key={c.id} value={c.id}>{c.name}{!c.isActive ? ' · Inactiva' : ''}</option>)}</select></label>
               <label><span>Nombre científico · opcional</span><input maxLength={160} value={draft.scientific_name} onChange={e => field('scientific_name', e.target.value)} /></label>
               <label><span>Descripción y presentación</span><textarea aria-label="Descripción y presentación" maxLength={2000} rows={3} value={draft.description} onChange={e => field('description', e.target.value)} /></label>
               <label><span>Riego</span><textarea aria-label="Riego" maxLength={2000} rows={2} value={draft.watering_advice} onChange={e => field('watering_advice', e.target.value)} /></label>
