@@ -10,6 +10,7 @@ export interface AdminCategory {
 }
 
 export interface AdminProduct {
+  plantDetails?: import('./plants/PlantCharacteristics').PlantExtras
   editRevision?: number
   image?: { id: string; url: string; altText: string } | null
   id: string

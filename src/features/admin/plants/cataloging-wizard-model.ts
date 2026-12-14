@@ -3,7 +3,8 @@ import { pesosToCents } from '../admin-catalog-parser'
 
 export type WizardStep = 1 | 2 | 3
 
-export interface WizardDraftForm {
+import { parsePlantExtras, type PlantExtras } from './PlantCharacteristics'
+export interface WizardDraftForm extends PlantExtras {
   approved_name: string
   presentation: string
   category_id: number | null
@@ -15,6 +16,8 @@ export interface WizardDraftForm {
 
 export function initialWizardForm(fields: CatalogingFields, originalName: string): WizardDraftForm {
   return {
+    presentation_id:null,
+    ...parsePlantExtras(fields),
     approved_name: fields.approved_name || originalName,
     presentation: fields.presentation || '',
     category_id: fields.category_id,

@@ -1,7 +1,8 @@
 import { apiId, backendHttp, BackendHttpError, list, object } from '../../../lib/backend-http'
 import { requireBackendAccess, backendId } from '../../auth/backend-runtime'
 
-export interface CatalogingFields {
+import type { PlantExtras } from './PlantCharacteristics'
+export interface CatalogingFields extends PlantExtras {
   approved_name: string
   presentation: string
   internal_code: string
@@ -31,6 +32,9 @@ export function parseCataloging(value: unknown): CatalogingDraft {
       if (!Number.isSafeInteger(f[k]) || Number(f[k]) < 0) throw new BackendHttpError(502,'INCOMPATIBLE_RESPONSE')
       fields[k] = Number(f[k])
     }
+  }
+  for(const key of ['presentation_id','maximum_height_cm','special_care','light_type','watering_advice','recommended_climate'] as const) {
+    const v=f[key];if(v!==undefined){if(key==='presentation_id'||key==='maximum_height_cm'){if(v!==null&&(typeof v!=='number'||!Number.isFinite(v)||v<=0))throw new BackendHttpError(502,'INCOMPATIBLE_RESPONSE');Object.assign(fields,{[key]:v})}else{if(typeof v!=='string')throw new BackendHttpError(502,'INCOMPATIBLE_RESPONSE');Object.assign(fields,{[key]:v})}}
   }
   let publication: CatalogingDraft['publication']
   if (r.publication !== undefined) {
@@ -198,7 +202,7 @@ export function catalogingError(error: unknown) {
   if(error instanceof BackendHttpError && error.code==='CATALOGING_INPUT_INVALID')return 'No se pudo confirmar la ficha. Vuelve a abrirla para consultar su versión guardada y revisa los datos antes de confirmar.'
   if(error instanceof BackendHttpError && error.code==='CATALOGING_SESSION_CHANGED')return 'La sesión o sucursal cambió durante el guardado. El intento original se conserva; vuelve a la cuenta y sucursal originales para comprobarlo.'
   if(error instanceof BackendHttpError && error.code==='CATALOGING_EDIT_CONFLICT')return 'Otra persona guardó cambios. Consulta la ficha actual y compara antes de guardar; tu formulario se conserva.'
-  if(error instanceof BackendHttpError && ['CATALOGING_PRODUCT_EXISTS','DUPLICATE'].includes(error.code))return 'Ya existe un producto con ese código. Revisa la coincidencia y vincula el existente si corresponde.'
+  if(error instanceof BackendHttpError && ['CATALOGING_PRODUCT_EXISTS','DUPLICATE'].includes(error.code))return 'Ya existe un producto con ese código o con el mismo nombre y presentación. Revisa la coincidencia y vincula el existente si corresponde.'
   if(error instanceof BackendHttpError && error.code==='CATALOGING_INCOMPLETE')return 'Confirma nombre, presentación, categoría y SKU antes de preparar un producto.'
   return error instanceof Error ? error.message : 'No se confirmó el guardado.'
 }
