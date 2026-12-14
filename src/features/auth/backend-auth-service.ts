@@ -80,6 +80,13 @@ export function createBackendAuthService(request: typeof fetch = fetch) {
       if (expectedUserId !== undefined && context.user.id !== id(expectedUserId)) throw new BackendAuthError(502)
       return context
     },
+    // Extends the same token; the server caps it, so expires_in may be below 3600.
+    async renew(accessToken: string, signal?: AbortSignal) {
+      const result = record(await json('refresh', 'POST', accessToken, undefined, signal), ['schema_version', 'expires_in'])
+      const expiresIn = result.expires_in
+      if (result.schema_version !== 1 || typeof expiresIn !== 'number' || !Number.isInteger(expiresIn) || expiresIn < 1 || expiresIn > 3600) throw new BackendAuthError(502)
+      return { expiresIn }
+    },
     async logout(accessToken: string, signal?: AbortSignal) {
       const result = record(await json('logout', 'POST', accessToken, undefined, signal), ['signed_out'])
       if (result.signed_out !== true) throw new BackendAuthError(502)
