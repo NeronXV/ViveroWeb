@@ -22,7 +22,7 @@ export function HomePage() {
       <section className="hero" id="home">
         <div className="hero-container">
           <div className="hero-text">
-            <div className="hero-badge">◉ {editorial.announcement}</div>
+            <div className="hero-badge">{editorial.announcement}</div>
             <h1>{editorial.title}</h1>
             <p>{editorial.description}</p>
             <form className="search-bar" onSubmit={search}>
@@ -32,7 +32,7 @@ export function HomePage() {
                 value={query}
                 maxLength={80}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Busca tu planta favorita (ej. Monstera, Suculenta)…"
+                placeholder="Buscar plantas…"
               />
               <button aria-label="Realizar búsqueda">⌕</button>
             </form>

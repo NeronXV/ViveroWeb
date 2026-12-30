@@ -51,14 +51,17 @@ export function PublicOrderTicket({ ticket }: { ticket: BackendOrderTicket }) {
     <PublicOrderTicketContent ticket={ticket} />
     {typeof document !== 'undefined' && createPortal(<PublicOrderTicketContent ticket={ticket} id={portalId} portal />, document.body)}
     <div className="public-order-print-controls">
-      <label>Formato<select value={paper} onChange={event => setPaper(event.target.value as PublicTicketPaper)}><option value="pdf">PDF / papel A4</option><option value="thermal">Térmica de 80 mm</option><option value="thermal58">Térmica de 58 mm</option></select></label>
-      <button type="button" className="checkout-btn" onClick={print}>Imprimir / Guardar comprobante</button>
       <button type="button" className="catalog-action" onClick={() => {
         if (!navigator.clipboard) { setCopyMessage('Selecciona el folio para copiarlo.'); return }
         void navigator.clipboard.writeText(ticket.order.order_number).then(() => setCopyMessage('Folio copiado.'), () => setCopyMessage('Selecciona el folio para copiarlo.'))
       }}>Copiar folio</button>
       {copyMessage && <p role="status">{copyMessage}</p>}
-      <p>Usa escala 100 % y desactiva encabezados y pies del navegador. En la impresora, selecciona el mismo ancho de papel que aquí.</p>
+      <details>
+        <summary>Guardar o imprimir</summary>
+        <label>Formato<select value={paper} onChange={event => setPaper(event.target.value as PublicTicketPaper)}><option value="pdf">PDF / papel A4</option><option value="thermal">Térmica de 80 mm</option><option value="thermal58">Térmica de 58 mm</option></select></label>
+        <button type="button" className="checkout-btn" onClick={print}>Imprimir / Guardar comprobante</button>
+        <p>Usa escala 100 % y desactiva encabezados y pies del navegador. En la impresora, selecciona el mismo ancho de papel que aquí.</p>
+      </details>
     </div>
   </>
 }

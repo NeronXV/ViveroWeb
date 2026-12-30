@@ -42,8 +42,11 @@ export function CatalogSection({
     }
   }
 
-  return <section className="store" id="catalogo" aria-labelledby="catalog-title"><div className="section-header"><h2 id="catalog-title">Nuestra Colección</h2><p>Filtrado por las categorías más deseadas de la temporada</p></div>
-    {showSearch && <div className="catalog-page-search"><label htmlFor="catalog-page-query">Buscar en el catálogo</label><input id="catalog-page-query" type="search" maxLength={80} value={query} onChange={(event) => handleQueryChange(event.target.value)} placeholder="Monstera, suculenta…" /></div>}
+  return <section className="store" id="catalogo" aria-labelledby="catalog-title">
+    {isControlled
+      ? <h2 id="catalog-title">Nuestras plantas</h2>
+      : <h1 id="catalog-title">Catálogo de plantas</h1>}
+    {showSearch && <div className="catalog-page-search"><label className="sr-only" htmlFor="catalog-page-query">Buscar en el catálogo</label><input id="catalog-page-query" type="search" maxLength={80} value={query} onChange={(event) => handleQueryChange(event.target.value)} placeholder="Buscar por nombre o especie" /></div>}
     <div className="filter-container" aria-label="Filtrar por categoría">
       <button className={`filter-btn ${categoryId === null ? 'active' : ''}`} aria-pressed={categoryId === null} onClick={() => setCategoryId(null)}>Todas</button>
       {catalog.categories.map((category) => <button key={category.id} className={`filter-btn ${categoryId === category.id ? 'active' : ''}`} aria-pressed={categoryId === category.id} onClick={() => setCategoryId(category.id)}>{category.name}</button>)}

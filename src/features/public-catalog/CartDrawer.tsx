@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import imageFallback from '../../assets/isotipo-flor.svg'
 import { usePublicCart } from '../public-orders/PublicCartProvider'
 import { ATTEMPT_STORAGE_KEY, TICKET_STORAGE_KEY, BackendOrderError, createBackendOrderService, createBackendOrderAttempt, isDefinitiveOrderRejection, readBackendOrderAttempt,
-  readBackendOrderTicket, type BackendOrderTicket, type BackendOrderAttempt, type BackendOrderSubmission } from '../public-orders/backend-order-service'
+  readBackendOrderTicket, type BackendOrderTicket, type BackendOrderAttempt, type BackendOrderQuote, type BackendOrderSubmission } from '../public-orders/backend-order-service'
 import { browserOrderLock, createBackendOrderCoordinator } from '../public-orders/backend-order-coordinator'
 import { PublicOrderTicket } from '../public-orders/PublicOrderTicket'
 import type { PublicOrderBranch } from '../public-orders/web-order-types'
@@ -18,7 +18,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
   const [customerPhone, setCustomerPhone] = useState('')
   const [customerEmail, setCustomerEmail] = useState('')
   const [notes, setNotes] = useState('')
-  const [prepared, setPrepared] = useState<BackendOrderAttempt | null>(null)
+  const [prepared, setPrepared] = useState<{ attempt: BackendOrderAttempt; quote: BackendOrderQuote } | null>(null)
   const [pending, setPending] = useState<BackendOrderAttempt | null>(null)
   const [pendingTicket, setPendingTicket] = useState(false)
   const [storageBlocked, setStorageBlocked] = useState(false)
@@ -92,6 +92,18 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
     loadBranches()
   }
 
+  const finish = (ticket: BackendOrderTicket) => {
+    setConfirmation(ticket)
+    setLastTicket(ticket)
+    clearCart()
+    setPending(null)
+    setPrepared(null)
+    setCustomerName('')
+    setCustomerPhone('')
+    setCustomerEmail('')
+    setNotes('')
+  }
+
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (items.length === 0 || operationRef.current || storageBlocked || pending) return
@@ -114,18 +126,15 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
         const quote = await service.quote(input)
         // A late quote cannot replace a cart/contact/branch edited while awaiting it.
         if (expectedRevision !== formRevision.current) return
-        setPrepared(createBackendOrderAttempt({ ...input, customer_name: currentName, customer_phone: currentPhone || null,
-          customer_email: currentEmail || null, notes: notes.trim() || null, expected_total_cents: quote.total_cents }))
+        const attempt = createBackendOrderAttempt({ ...input, customer_name: currentName, customer_phone: currentPhone || null,
+          customer_email: currentEmail || null, notes: notes.trim() || null, expected_total_cents: quote.total_cents })
+        setPrepared({ quote, attempt })
         return
       }
-      setPending(prepared)
-      const receipt = await createBackendOrderCoordinator(window.localStorage, service, browserOrderLock).send(prepared, lastTicket)
+      setPending(prepared.attempt)
+      const receipt = await createBackendOrderCoordinator(window.localStorage, service, browserOrderLock).send(prepared.attempt, lastTicket)
       if (!receipt.ticket) throw new Error('Falta el comprobante confirmado.')
-      setConfirmation(receipt.ticket)
-      setLastTicket(receipt.ticket)
-      clearCart()
-      setPending(null)
-      setPrepared(null)
+      finish(receipt.ticket)
     } catch (reason) {
       try { setPending(readBackendOrderAttempt(window.localStorage)) }
       catch { setStorageBlocked(true) }
@@ -147,9 +156,7 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
       const service = createBackendOrderService(fetch, true)
       const receipt = await createBackendOrderCoordinator(window.localStorage, service, browserOrderLock).recover(pending)
       if (!receipt.ticket) throw new Error('Falta el comprobante confirmado.')
-      setConfirmation(receipt.ticket)
-      setLastTicket(receipt.ticket)
-      clearCart(); setPending(null); setPrepared(null)
+      finish(receipt.ticket)
     } catch (reason) {
       try { setPending(readBackendOrderAttempt(window.localStorage)) } catch { setStorageBlocked(true) }
       if (isDefinitiveOrderRejection(reason)) setPrepared(null)
@@ -159,11 +166,13 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
     finally { setSubmitting(false); operationRef.current = false }
   }
 
+  const cannotSubmit = storageBlocked || items.length === 0 || branchId === '' || optionsState !== 'ready' || submitting
+
   return <>
     <button className={`cart-overlay ${open ? 'open' : ''}`} onClick={onClose} aria-label="Cerrar carrito" tabIndex={open ? 0 : -1} />
     <aside className={`cart-panel ${open ? 'open' : ''}`} aria-hidden={!open} aria-labelledby="cart-title">
-      <div className="cart-header"><h3 id="cart-title">{confirmation ? 'Comprobante de Pedido' : 'Tu pedido'}</h3><button className="close-cart-btn" onClick={onClose} aria-label="Cerrar carrito">×</button></div>
-      {!confirmation && !pending && lastTicket && <button type="button" className="catalog-action" onClick={() => setConfirmation(lastTicket)}>Ver último comprobante guardado</button>}
+      <div className="cart-header"><h3 id="cart-title">{confirmation ? 'Comprobante de pedido' : prepared ? 'Revisa tu pedido' : 'Tu pedido'}</h3><button className="close-cart-btn" onClick={onClose} aria-label="Cerrar carrito">×</button></div>
+      {!confirmation && !pending && !prepared && lastTicket && <button type="button" className="catalog-action" onClick={() => setConfirmation(lastTicket)}>Ver último comprobante guardado</button>}
       {confirmation ? (
         <div className="web-order-ticket">
           <PublicOrderTicket ticket={confirmation} />
@@ -171,14 +180,39 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
         </div>
       ) : pending ? (
         <div className="cart-footer">
-          <p>{pendingTicket ? 'El pedido está confirmado; falta recuperar su comprobante.' : 'Todavía no se confirmó el resultado del pedido. Su información original se conserva.'}</p>
+          <p>{pendingTicket ? 'El vivero recibió tu pedido. Falta recuperar el comprobante.' : 'Todavía no se confirmó el resultado del pedido. Su información original se conserva.'}</p>
           <p>{pendingTicket ? 'Consulta el mismo pedido para obtener el comprobante.' : 'Primero consultaremos el resultado. Si no se encuentra, reintentaremos el mismo pedido sin duplicarlo.'}</p>
           <button type="button" className="checkout-btn" disabled={submitting} onClick={() => void recoverPending()}>{submitting ? 'Consultando…' : pendingTicket ? 'Recuperar comprobante' : 'Recuperar o reenviar pedido original'}</button>
           <p role="alert">{error}</p>
           {error && <p>Si el problema continúa, contacta al vivero e indica la hora del intento y este mensaje. No borres los datos del navegador ni envíes el pedido desde otro dispositivo: podría duplicarse.</p>}
         </div>
       ) : (
-        <form className="web-order-form" onSubmit={submit} aria-busy={submitting}>
+        <form key={prepared ? 'review' : 'cart'} className="web-order-form" onSubmit={submit} aria-busy={submitting}>
+          {prepared ? <div className="web-order-review" aria-live="polite">
+            {prepared.quote.items.map(item => <div key={item.product_id} className="public-order-receipt-item">
+              <strong>{item.product_name}</strong>
+              <span>{item.quantity} × {formatPriceCents(item.unit_price_cents)}</span>
+              <b>{formatPriceCents(item.line_total_cents)}</b>
+            </div>)}
+            <div className="cart-total-row"><span>Total a pagar</span><span>{formatPriceCents(prepared.quote.total_cents)}</span></div>
+            <div className="web-order-pickup">
+              <strong>{branches.find(branch => branch.id === branchId)?.name}</strong>
+              <span>Paga al recoger en sucursal.</span>
+            </div>
+            <div className="web-order-contact">
+              <strong>{customerName.trim()}</strong>
+              {customerPhone.trim() && <span>{customerPhone.trim()}</span>}
+              {customerEmail.trim() && <span>{customerEmail.trim()}</span>}
+              {notes.trim() && <span>Notas: {notes.trim()}</span>}
+            </div>
+            <button className="checkout-btn" type="submit" disabled={cannotSubmit}>
+              {submitting ? 'Procesando…' : 'Confirmar pedido'}
+            </button>
+            <button type="button" className="edit-web-order" disabled={submitting} onClick={() => { setPrepared(null); setError('') }}>
+              Editar pedido
+            </button>
+            {error && <p className="form-notice web-order-error" role="alert">{error}</p>}
+          </div> : <>
           <div className="cart-items">
             {items.length === 0 && <div className="cart-empty-msg">Tu carrito está vacío. ¡Explora nuestro catálogo!</div>}
             {items.map((item) => {
@@ -191,8 +225,8 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             })}
           </div>
           <div className="cart-footer">
-            <div className="cart-total-row"><span>{prepared ? 'Total cotizado:' : 'Total estimado:'}</span><span>{formatPriceCents(prepared ? (JSON.parse(prepared.body) as BackendOrderSubmission).expected_total_cents : estimatedTotalCents)}</span></div>
-            <p className="web-order-help">El servidor confirmará precios y promociones al enviar el pedido.</p>
+            <div className="cart-total-row"><span>Total estimado</span><span>{formatPriceCents(estimatedTotalCents)}</span></div>
+            <p className="web-order-help">Paga al recoger en sucursal.</p>
             {items.length > 0 && <div className="web-order-fields">
               <label>Nombre completo<input required minLength={2} maxLength={160} autoComplete="name" value={customerName} onChange={(event) => setCustomerName(event.target.value)} /></label>
               <label>Teléfono<input maxLength={24} inputMode="tel" autoComplete="tel" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} /></label>
@@ -200,10 +234,11 @@ export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => vo
               <label>Sucursal de recolección<select required value={branchId} onChange={(event) => setBranchId(event.target.value)} disabled={optionsState !== 'ready'}><option value="" disabled>{optionsState === 'loading' ? 'Cargando sucursales disponibles…' : optionsState === 'error' ? 'Error al cargar sucursales' : 'Selecciona una sucursal'}</option>{branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name} ({branch.code})</option>)}</select></label>
               <label>Notas <small>(opcional)</small><textarea maxLength={500} rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
             </div>}
-            <button className="checkout-btn" type="submit" disabled={storageBlocked || items.length === 0 || branchId === '' || optionsState !== 'ready' || submitting}>{submitting ? 'Procesando…' : prepared ? 'Confirmar pedido con total cotizado' : 'Cotizar pedido'}</button>
+            <button className="checkout-btn" type="submit" disabled={cannotSubmit}>{submitting ? 'Procesando…' : 'Revisar pedido'}</button>
             {optionsState === 'error' && <button type="button" className="catalog-action" onClick={retryBranches} style={{ marginTop: '0.6rem', width: '100%' }}>↻ Reintentar sucursales</button>}
             <p className="form-notice web-order-error" role={error ? 'alert' : undefined} aria-live="polite">{error}</p>
           </div>
+          </>}
         </form>
       )}
     </aside>
