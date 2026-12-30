@@ -301,7 +301,7 @@ export function CashierPage() {
       {interrupted.length > 0 && (anotherInterruptedPayment || !checkingPayment) && <p className="desk-warning" role="alert">Hay un pago por comprobar. No registres otro cobro ni vuelvas a recibir dinero para esta venta.</p>}
       {anotherInterruptedPayment && selectedSaleId && interruptedId && <button type="button" className="desk-primary" disabled={navigationLocked || actionInProgress}
         onClick={() => void handleSelectSale(interruptedId, 'charge')}>Comprobar pago pendiente</button>}
-      {newComandasNotice && <p className="desk-notice" role="status">{newComandasNotice.replace(/comandas?/g, 'ventas')}</p>}
+      {newComandasNotice && <p className="desk-notice" role="status">{newComandasNotice.replace(/comanda/g, 'venta')}</p>}
       <div className={`pos-workspace${selectedSaleId ? ' pos-selected' : ''}`} hidden={showComposer}>
       {!showComposer && <section className="desk-card desk-pending" aria-labelledby="desk-pending-title" inert={cancellationLocked}>
         <div className="desk-section-head"><div><h2 id="desk-pending-title">Pendientes</h2></div>
@@ -357,10 +357,10 @@ export function CashierPage() {
       {showComposer && userId && accessContext?.branch && <CounterSaleComposer key={userId + accessContext.branch.id} userId={userId} branchId={accessContext.branch.id}
         onClose={() => setCreatingSale(false)} onCreated={saleId => { setCreatingSale(false); setView('charge'); setOpenRequest(saleId); openedRequest.current = null; setSelectedSaleId(saleId); refreshSales() }} />}
       {!showComposer && <details className="desk-tools"><summary>Más opciones</summary>
-        {userId && <CashierSaleCancellation key={`${userId}:${accessContext?.branch?.id}`}
+        {userId && <CashierSaleCancellation key={`cancelacion:${userId}:${accessContext?.branch?.id}`}
           sale={saleDetail?.sale ?? null} available={!actionInProgress && !journalError && interrupted.length === 0 && attempt?.status === 'CLAIMING'}
           onLocked={setCancellationLocked} onFinished={() => { setRecoverySaleId(null); setSelectedSaleId(null); clearDetail(); refreshSales() }} />}
-        {userId && accessContext?.branch && <CashierReceiptHistory key={`${userId}:${accessContext.branch.id}`} userId={userId} branchId={accessContext.branch.id} attempt={attempt} locked={isCriticalPaymentActive} compact />}
+        {userId && accessContext?.branch && <CashierReceiptHistory key={`comprobantes:${userId}:${accessContext.branch.id}`} userId={userId} branchId={accessContext.branch.id} attempt={attempt} locked={isCriticalPaymentActive} compact />}
         <CashierOperations key={userId} locked={isCriticalPaymentActive} />
       </details>}
     </div>
