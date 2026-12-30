@@ -273,13 +273,23 @@ export async function createSupplierPurchaseDraft(input: CreatePurchaseDraftInpu
       suggested_presentation: item.suggestedPresentation?.trim() || null, quantity: item.quantity, unit_cost_cents: item.unitCostCents })),
   }, input.idempotencyKey, signal); if (!result) throw new Error('Missing draft'); return result })
 }
-export async function fetchSupplierPurchases(params: { status?: PurchaseStatus | null; limit?: number } = {}, signal?: AbortSignal): Promise<SupplierPurchasesResponse> {
+export async function fetchSupplierPurchases(params: { status?: PurchaseStatus | null; limit?: number; afterId?: string } = {}, signal?: AbortSignal): Promise<SupplierPurchasesResponse & { nextId: string | null }> {
   return request(async () => {
     const query = new URLSearchParams({ limit: String(params.limit ?? 50) })
     if (params.status) query.set('status', params.status)
+    if (params.afterId) query.set('after_id', String(id(params.afterId)))
     const root = await backendHttp('supplier-purchases?' + query, 'GET', undefined, signal)
     if (root.schema_version !== 1) throw new Error('Invalid version')
-    return parseSupplierPurchasesResponse({ schemaVersion: 1, branchId: apiId(root.branch_id), items: list(root.items).map(header) })
+    const page = parseSupplierPurchasesResponse({ schemaVersion: 1, branchId: apiId(root.branch_id), items: list(root.items).map(header) })
+    const limit = params.limit ?? 50
+    const nextId = root.next_after_id == null ? null : apiId(root.next_after_id)
+    let previous = params.afterId ? id(params.afterId) : 0
+    for (const row of page.items) {
+      if (id(row.id) <= previous || (params.status && row.status !== params.status)) throw new Error('Invalid page')
+      previous = id(row.id)
+    }
+    if (page.items.length > limit || (nextId && (page.items.length !== limit || id(nextId) !== previous))) throw new Error('Invalid cursor')
+    return { ...page, nextId }
   })
 }
 export async function fetchSupplierPurchaseDetail(purchaseId: string, signal?: AbortSignal): Promise<SupplierPurchaseDetail> {

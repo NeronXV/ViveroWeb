@@ -103,6 +103,14 @@ it('does not treat a concurrently cleared draft as a retired attempt', async () 
   await expect(retireSupplierPurchaseDraft(undefined, input.idempotencyKey)).rejects.toMatchObject({ code: 'PENDING_PURCHASE' })
   expect(http).not.toHaveBeenCalled()
 })
+it('follows the purchase cursor and refuses repeated or inconsistent pages', async () => {
+  const result = { schema_version: 1, branch_id: 1, items: [purchase], next_after_id: 8 }
+  http.mockImplementation(async () => Response.json(result))
+  expect((await fetchSupplierPurchases({ limit: 1, afterId: '7' })).nextId).toBe('8')
+  expect(http.mock.calls[0][0]).toBe('/api/v1/supplier-purchases?limit=1&after_id=7')
+  await expect(fetchSupplierPurchases({ limit: 1, afterId: '8' })).rejects.toThrow()
+  await expect(fetchSupplierPurchases({ limit: 10 })).rejects.toThrow()
+})
 it('uses authoritative list counts, dates and supplier rather than synthesizing metadata', async () => {
   http.mockResolvedValueOnce(Response.json({ schema_version: 1, branch_id: 1, items: [purchase], next_after_id: null }))
   expect((await fetchSupplierPurchases()).items[0]).toMatchObject({ createdAt: time, unmatchedCount: 1, supplier: { id: '2', name: 'Demo' } })

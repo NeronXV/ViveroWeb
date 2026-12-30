@@ -11,39 +11,54 @@ import type {
 
 export function usePurchases(active: boolean) {
   const [purchases, setPurchases] = useState<SupplierPurchaseListItem[]>([])
-  const [statusFilter, setStatusFilter] = useState<PurchaseStatus | 'ALL'>('ALL')
+  const [statusFilter, setFilter] = useState<PurchaseStatus | 'ALL'>('ALL')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isBackendUnavailable, setIsBackendUnavailable] = useState(false)
   const [customSuppliers, setCustomSuppliers] = useState<Supplier[]>([])
 
-  const loadPurchases = useCallback(async () => {
+  const [cursors, setCursors] = useState<string[]>([])
+  const [nextId, setNextId] = useState<string | null>(null)
+  const [revision, setRevision] = useState(0)
+  const refresh = useCallback(() => setRevision(value => value + 1), [])
+  const setStatusFilter = (filter: PurchaseStatus | 'ALL') => {
+    setFilter(filter)
+    setCursors([])
+  }
+
+  useEffect(() => {
     if (!active) return
+    const controller = new AbortController()
+    const { signal } = controller
+    const afterId = cursors.at(-1)
+    setNextId(null)
 
     setIsLoading(true)
     setError(null)
     setIsBackendUnavailable(false)
 
-    try {
-      const filter = statusFilter === 'ALL' ? null : statusFilter
-      const [res, suppliers] = await Promise.all([fetchSupplierPurchases({ status: filter, limit: 100 }), fetchSuppliers()])
+    const filter = statusFilter === 'ALL' ? null : statusFilter
+    Promise.all([
+      fetchSupplierPurchases({ status: filter, limit: 50, ...(afterId && { afterId }) }, signal),
+      fetchSuppliers(signal),
+    ]).then(([res, suppliers]) => {
+      if (signal.aborted) return
       setCustomSuppliers(suppliers)
       setPurchases(res.items)
-    } catch (err) {
+      setNextId(res.nextId)
+    }).catch((err: unknown) => {
+      if (signal.aborted) return
       if (err instanceof PurchaseServiceError) {
         setError(err.message)
         setIsBackendUnavailable(err.isBackendUnavailable)
       } else {
-        setError('Error al cargar el historial de compras.')
+        setError('No se pudo cargar el historial de compras.')
       }
-    } finally {
-      setIsLoading(false)
-    }
-  }, [active, statusFilter])
-
-  useEffect(() => {
-    loadPurchases()
-  }, [loadPurchases])
+    }).finally(() => {
+      if (!signal.aborted) setIsLoading(false)
+    })
+    return () => controller.abort()
+  }, [active, statusFilter, cursors, revision])
 
   const addSupplier = useCallback((supplier: Supplier) => {
     setCustomSuppliers((prev) => {
@@ -67,21 +82,6 @@ export function usePurchases(active: boolean) {
     return Array.from(map.values())
   }, [purchases, customSuppliers])
 
-  // Key KPI metrics
-  const pendingDraftsCount = useMemo(() => {
-    return purchases.filter((p) => p.status === 'DRAFT').length
-  }, [purchases])
-
-  const receivedCount = useMemo(() => {
-    return purchases.filter((p) => p.status === 'RECEIVED').length
-  }, [purchases])
-
-  const unmatchedLinesCount = useMemo(() => {
-    return purchases
-      .filter((p) => p.status === 'DRAFT')
-      .reduce((acc, p) => acc + (p.unmatchedCount || 0), 0)
-  }, [purchases])
-
   return {
     purchases,
     statusFilter,
@@ -91,9 +91,9 @@ export function usePurchases(active: boolean) {
     isBackendUnavailable,
     knownSuppliers,
     addSupplier,
-    pendingDraftsCount,
-    receivedCount,
-    unmatchedLinesCount,
-    refresh: loadPurchases,
+    page: cursors.length + 1,
+    nextPage: nextId ? () => setCursors([...cursors, nextId]) : null,
+    previousPage: cursors.length ? () => setCursors(cursors.slice(0, -1)) : null,
+    refresh,
   }
 }

@@ -25,8 +25,9 @@ export function PurchasesDashboard({
     isBackendUnavailable,
     knownSuppliers,
     addSupplier,
-    pendingDraftsCount,
-    receivedCount,
+    page,
+    previousPage,
+    nextPage,
     refresh,
   } = usePurchases(active)
 
@@ -71,7 +72,7 @@ export function PurchasesDashboard({
           <div>
             <span className="dashboard-kicker">Recepción y Compras</span>
             <h3 id="purchases-wizard-heading" style={{ fontSize: '1.4rem', color: 'var(--primary-color)', margin: 0 }}>
-              {selectedPurchaseId ? 'Revisión y Recepción de Mercancía' : 'Nueva Recepción / Cotización'}
+              {selectedPurchaseId ? 'Revisar compra' : 'Nueva compra'}
             </h3>
             <p className="demo-copy" style={{ margin: '4px 0 0' }}>
               Sucursal activa: <strong>{branch?.name || 'No asignada'}</strong>
@@ -98,7 +99,7 @@ export function PurchasesDashboard({
       <div className="section-header-row">
         <div>
           <span className="dashboard-kicker">Operación de Inventario</span>
-          <h3 id="purchases-heading">📦 Recepción, Compras y Proveedores</h3>
+          <h3 id="purchases-heading">Compras y proveedores</h3>
           <p className="demo-copy" style={{ margin: 0 }}>
             Sucursal activa: <strong>{branch?.name || 'No asignada'}</strong>
           </p>
@@ -118,91 +119,24 @@ export function PurchasesDashboard({
             className="submit-db-btn"
             onClick={handleOpenNewWizard}
           >
-            + Nueva Recepción / Cotización
+            + Nueva compra
           </button>
         </div>
       </div>
 
-      {/* KPI Cards Bar */}
-      <div className="stock-kpi-bar" style={{ marginTop: '1.25rem', marginBottom: '1.5rem' }}>
-        <div
-          className="stock-kpi-card"
-          style={{ cursor: 'pointer', border: statusFilter === 'DRAFT' ? '2px solid #0288d1' : undefined }}
-          onClick={() => setStatusFilter(statusFilter === 'DRAFT' ? 'ALL' : 'DRAFT')}
-        >
-          <div className="stock-kpi-icon" style={{ background: 'rgba(2, 136, 209, 0.15)', color: '#0288d1' }}>
-            💾
-          </div>
-          <div className="stock-kpi-info">
-            <span className="stock-kpi-value">{pendingDraftsCount}</span>
-            <span className="stock-kpi-label">Cotizaciones por recibir</span>
-          </div>
-        </div>
-
-        <div
-          className="stock-kpi-card"
-          style={{ cursor: 'pointer', border: statusFilter === 'RECEIVED' ? '2px solid #10b981' : undefined }}
-          onClick={() => setStatusFilter(statusFilter === 'RECEIVED' ? 'ALL' : 'RECEIVED')}
-        >
-          <div className="stock-kpi-icon" style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#10b981' }}>
-            ✅
-          </div>
-          <div className="stock-kpi-info">
-            <span className="stock-kpi-value">{receivedCount}</span>
-            <span className="stock-kpi-label">Recepciones completadas</span>
-          </div>
-        </div>
-
-        <div
-          className="stock-kpi-card"
-          style={{ cursor: 'pointer', border: statusFilter === 'ALL' ? '2px solid var(--primary-color)' : undefined }}
-          onClick={() => setStatusFilter('ALL')}
-        >
-          <div className="stock-kpi-icon" style={{ background: 'var(--surface-subtle, rgba(32, 78, 64, 0.15))', color: 'var(--primary-color)' }}>
-            📑
-          </div>
-          <div className="stock-kpi-info">
-            <span className="stock-kpi-value">{purchases.length}</span>
-            <span className="stock-kpi-label">Total de documentos</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter Tabs */}
-      <div className="dashboard-filters-card" style={{ marginBottom: '1.25rem' }}>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: '0.85rem', fontWeight: 650, marginRight: '0.5rem', color: 'var(--primary-color)' }}>
-            Vista:
-          </span>
-          <button
-            type="button"
-            className={`mini-action-btn ${statusFilter === 'ALL' ? 'primary' : ''}`}
-            onClick={() => setStatusFilter('ALL')}
-          >
-            Todos ({purchases.length})
-          </button>
-          <button
-            type="button"
-            className={`mini-action-btn ${statusFilter === 'DRAFT' ? 'primary' : ''}`}
-            onClick={() => setStatusFilter('DRAFT')}
-          >
-            💾 Cotizaciones pendientes ({pendingDraftsCount})
-          </button>
-          <button
-            type="button"
-            className={`mini-action-btn ${statusFilter === 'RECEIVED' ? 'primary' : ''}`}
-            onClick={() => setStatusFilter('RECEIVED')}
-          >
-            ✅ Mercancía recibida ({receivedCount})
-          </button>
-        </div>
+      <div className="stock-filter-toolbar" role="group" aria-label="Estado de la compra">
+        {([['ALL', 'Todas'], ['DRAFT', 'Por recibir'], ['RECEIVED', 'Recibidas']] as const).map(([value, label]) =>
+          <button key={value} type="button" aria-pressed={statusFilter === value}
+            className={`mini-action-btn ${statusFilter === value ? 'primary' : ''}`}
+            onClick={() => setStatusFilter(value)}>{label}</button>
+        )}
       </div>
 
       {/* Backend Unavailable */}
       {isBackendUnavailable && (
         <div className="admin-directory-error" role="alert" style={{ marginBottom: '1.5rem', padding: '1.5rem' }}>
           <p className="error-copy" style={{ fontSize: '1rem', fontWeight: 600 }}>
-            El backend de Compras y proveedores todavía no está disponible en este entorno. Aplica las migraciones autoritativas de ViveroApp y vuelve a intentar.
+            Compras no está disponible por el momento. Vuelve a intentarlo en unos minutos.
           </p>
           <button type="button" className="retry-btn-secondary" onClick={refresh} style={{ marginTop: '0.75rem' }}>
             Reintentar
@@ -232,30 +166,20 @@ export function PurchasesDashboard({
       {!isLoading && !error && (
         <div className="botanical-section-card">
           <div className="botanical-section-header">
-            <span>📑</span>
             <h4>
               {statusFilter === 'DRAFT'
-                ? 'Cotizaciones Pendientes de Recepción'
+                ? 'Cotizaciones por recibir'
                 : statusFilter === 'RECEIVED'
-                  ? 'Historial de Mercancía Recibida'
-                  : 'Documentos de Compra y Proveedores'}
+                  ? 'Compras recibidas'
+                  : 'Historial de compras'}
             </h4>
           </div>
 
           {purchases.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--text-secondary)' }}>
-              <p style={{ fontSize: '1.1rem', margin: 0 }}>No hay documentos registrados con este filtro.</p>
-              <p style={{ fontSize: '0.9rem', marginTop: '0.4rem' }}>
-                Haz clic en "+ Nueva Recepción / Cotización" para cargar una lista de proveedor.
-              </p>
-              <button
-                type="button"
-                className="submit-db-btn"
-                style={{ marginTop: '1rem' }}
-                onClick={handleOpenNewWizard}
-              >
-                + Cargar primera lista
-              </button>
+              <p>{statusFilter === 'ALL'
+                ? 'Usa «Nueva compra» para cargar una lista de proveedor.'
+                : 'No hay compras con este estado.'}</p>
             </div>
           ) : (
             <div className="table-responsive">
@@ -326,8 +250,8 @@ export function PurchasesDashboard({
                                   : '1px solid #cbd5e1',
                             }}
                           >
-                            {isDraft && '💾 Cotización'}
-                            {isReceived && '✅ Recibido'}
+                            {isDraft && 'Por recibir'}
+                            {isReceived && 'Recibida'}
                             {p.status === 'CANCELLED' && 'Cancelado'}
                           </span>
                         </td>
@@ -343,7 +267,7 @@ export function PurchasesDashboard({
                               fontSize: '0.8rem',
                             }}
                           >
-                            {isDraft ? '📦 Recibir mercancía' : 'Ver detalle'}
+                            {isDraft ? 'Recibir mercancía' : 'Ver detalle'}
                           </button>
                         </td>
                       </tr>
@@ -354,6 +278,13 @@ export function PurchasesDashboard({
             </div>
           )}
         </div>
+      )}
+      {(previousPage || nextPage) && (
+        <nav className="stock-filter-toolbar" aria-label="Páginas de compras">
+          <button type="button" className="retry-btn-secondary" disabled={!previousPage || isLoading} onClick={previousPage ?? undefined}>Anterior</button>
+          <span>Página {page}</span>
+          <button type="button" className="retry-btn-secondary" disabled={!nextPage || isLoading} onClick={nextPage ?? undefined}>Siguiente</button>
+        </nav>
       )}
     </section>
   )

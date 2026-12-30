@@ -40,7 +40,7 @@
 @media (max-width: 1024px) {
   .admin-task-shell .dashboard-body { display: block; }
   .admin-task-shell .dashboard-sidebar { width: 100%; min-width: 0; padding: 8px 12px; }
-  .admin-task-shell .admin-sidebar-brand, .admin-task-shell .admin-nav-caption, .admin-task-shell .admin-sidebar-context { display: none; }
+  .admin-task-shell .admin-sidebar-brand, .admin-task-shell .admin-sidebar-context { display: none; }
   .admin-task-shell .dashboard-sidebar .admin-task-navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .admin-task-group { min-width: 0; margin-bottom: 0; }
   .admin-task-shell .dashboard-header { padding: 8px 12px; flex-wrap: wrap; gap: 8px; }
@@ -105,8 +105,6 @@
 .wizard-focus-mode .dashboard-header .dashboard-kicker,
 .wizard-focus-mode .dashboard-header .demo-copy,
 .wizard-focus-mode .dashboard-header-branch,
-.wizard-focus-mode .admin-content-context,
-.wizard-focus-mode .admin-nav-caption,
 .wizard-focus-mode .admin-sidebar-context {
   display: none !important;
 }
@@ -170,7 +168,6 @@
 @media (max-width: 600px) {
   .admin-task-shell { padding: 8px !important; }
   .admin-task-shell .dashboard-content { padding: 8px; }
-  .admin-task-shell .admin-content-context { display: none; }
   .plants-detail-workspace .plant-detail-layout { gap: 16px; }
   .plants-detail-workspace .plant-photo-panel { padding: 10px; }
   .plants-detail-workspace .plant-photo-hero { aspect-ratio: 3 / 2; max-height: 240px; }

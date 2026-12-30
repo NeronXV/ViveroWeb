@@ -194,29 +194,29 @@ export function AdminInventory({
       {/* Cabecera Principal */}
       <div className="section-header-row">
         <div>
-          <h3>Control de Existencias y Stock</h3>
+          <h3>Inventario</h3>
           <p className="real-data-copy">
-            Sucursal: <strong>{branchName}</strong> · Saldos y movimientos autoritativos en tiempo real.
+            Sucursal: <strong>{branchName}</strong>
           </p>
         </div>
         <div className="admin-actions-cell" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
           {onManageProducts && (
             <button
               type="button"
-              className="catalog-action"
+              className="catalog-action secondary"
               onClick={onManageProducts}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
             >
-              <span>🌿</span> + Nueva Planta / Producto
+              Ir a Plantas
             </button>
           )}
           {permissions.canReceive && <button
             type="button"
-            className="catalog-action secondary"
+            className="catalog-action"
             onClick={() => openReception()}
             disabled={inventory.products.length === 0}
           >
-            📥 Registrar Entrada
+            Registrar entrada
           </button>}
           <button
             type="button"
@@ -224,7 +224,7 @@ export function AdminInventory({
             onClick={() => openCount()}
             disabled={!permissions.canRecordCount || inventory.products.length === 0}
           >
-            📝 Registrar conteo
+            Registrar conteo
           </button>
           <button
             type="button"
@@ -243,61 +243,22 @@ export function AdminInventory({
       {/* Barra de Estadísticas de Inventario */}
       {inventory.status === 'ready' && inventory.balances.length > 0 && (
         <div className="inventory-toolbar">
-          <div className="inventory-stats-bar">
-            <div className="inventory-stat-item">
-              <span className="inventory-stat-label">Total Catálogo</span>
-              <span className="inventory-stat-value">{stats.total}</span>
-            </div>
-            <div className="inventory-stat-item">
-              <span className="inventory-stat-label">En Existencia</span>
-              <span className="inventory-stat-value" style={{ color: 'hsl(145, 70%, 35%)' }}>
-                🟢 {stats.inStock}
-              </span>
-            </div>
-            <div className="inventory-stat-item">
-              <span className="inventory-stat-label">Stock Bajo</span>
-              <span className="inventory-stat-value" style={{ color: 'hsl(35, 95%, 40%)' }}>
-                🟡 {stats.lowStock}
-              </span>
-            </div>
-            <div className="inventory-stat-item">
-              <span className="inventory-stat-label">Agotados</span>
-              <span className="inventory-stat-value" style={{ color: 'hsl(0, 85%, 50%)' }}>
-                🔴 {stats.outOfStock}
-              </span>
-            </div>
+          <div className="inventory-stats-bar" role="group" aria-label="Filtrar existencias">
+            {([
+              ['all', 'Todas', stats.total],
+              ['adequate', 'Suficientes', stats.inStock],
+              ['low', 'Bajas', stats.lowStock],
+              ['out', 'Agotadas', stats.outOfStock],
+            ] as const).map(([value, label, count]) => (
+              <button key={value} type="button" aria-pressed={statusFilter === value}
+                onClick={() => setStatusFilter(value)}
+                className={`mini-action-btn ${statusFilter === value ? 'primary' : ''}`}>
+                {label} ({count})
+              </button>
+            ))}
           </div>
-
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <input
-              type="text"
-              placeholder="Buscar por planta o código..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                padding: '0.45rem 0.85rem',
-                fontSize: '0.85rem',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--surface-border)',
-                minWidth: '220px',
-              }}
-            />
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
-              style={{
-                padding: '0.45rem 0.85rem',
-                fontSize: '0.85rem',
-                borderRadius: 'var(--radius-sm)',
-                border: '1px solid var(--surface-border)',
-              }}
-            >
-              <option value="all">Todos los niveles</option>
-              <option value="adequate">🟢 Existencia normal</option>
-              <option value="low">🟡 Stock bajo</option>
-              <option value="out">🔴 Agotados</option>
-            </select>
-          </div>
+          <input type="search" aria-label="Buscar en inventario" placeholder="Buscar por planta o código"
+            value={searchQuery} onChange={event => setSearchQuery(event.target.value)} />
         </div>
       )}
 
@@ -348,10 +309,10 @@ export function AdminInventory({
                   <tr>
                     <th>Planta / Producto</th>
                     <th>Código</th>
-                    <th>Existencia Actual</th>
-                    <th>Mínimo Alerta</th>
+                    <th>Existencia</th>
+                    <th>Mínimo</th>
                     <th>Estado</th>
-                    <th>Acciones Rápidas</th>
+                    <th>Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -369,11 +330,11 @@ export function AdminInventory({
                         </td>
                         <td>
                           <strong style={{ fontSize: '1rem' }}>
-                            {item.totalQuantity} <small style={{ color: 'var(--text-secondary)' }}>{item.productUnit}</small>
+                            {item.totalQuantity} <small style={{ color: 'var(--text-secondary)' }}>{item.productUnit === 'pieza' && item.totalQuantity !== 1 ? 'piezas' : item.productUnit}</small>
                           </strong>
                         </td>
                         <td>
-                          {item.minimumStock} <small style={{ color: 'var(--text-secondary)' }}>{item.productUnit}</small>
+                          {item.minimumStock} <small style={{ color: 'var(--text-secondary)' }}>{item.productUnit === 'pieza' && item.minimumStock !== 1 ? 'piezas' : item.productUnit}</small>
                         </td>
                         <td>
                           {isOut && (
@@ -383,7 +344,7 @@ export function AdminInventory({
                           )}
                           {isLow && (
                             <span className="stock-status-badge low-stock">
-                              ● Stock Bajo
+                              Existencias bajas
                             </span>
                           )}
                           {!isOut && !isLow && (
@@ -400,7 +361,7 @@ export function AdminInventory({
                               onClick={() => openReception(item.productId)}
                               title="Registrar entrada de mercancía"
                             >
-                              📥 Entrada
+                              Entrada
                             </button>}
                             <button
                               type="button"
@@ -409,7 +370,7 @@ export function AdminInventory({
                               disabled={!permissions.canRecordCount}
                               title="Registrar observación de conteo"
                             >
-                              📝 Conteo
+                              Conteo
                             </button>
                             <button
                               type="button"
@@ -418,7 +379,7 @@ export function AdminInventory({
                               onClick={() => openHistory(item.productId, item.productName)}
                               title="Ver historial de movimientos"
                             >
-                              📜 Historial
+                              Historial
                             </button>
                           </div>
                         </td>
@@ -439,7 +400,7 @@ export function AdminInventory({
         <div className="admin-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reception-modal-title">
           <div className="admin-modal-content" style={{ maxWidth: '520px' }}>
             <div className="admin-modal-header">
-              <h3 id="reception-modal-title">📥 Registrar Entrada de Inventario</h3>
+              <h3 id="reception-modal-title">Registrar entrada</h3>
               <button type="button" className="admin-modal-close" onClick={() => setIsReceptionModalOpen(false)}>
                 &times;
               </button>
@@ -517,7 +478,7 @@ export function AdminInventory({
         <div className="admin-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="count-modal-title">
           <div className="admin-modal-content" style={{ maxWidth: '520px' }}>
             <div className="admin-modal-header">
-              <h3 id="count-modal-title">📝 Registrar conteo físico</h3>
+              <h3 id="count-modal-title">Registrar conteo físico</h3>
               <button type="button" className="admin-modal-close" onClick={() => setIsCountModalOpen(false)}>
                 &times;
               </button>

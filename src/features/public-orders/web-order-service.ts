@@ -22,7 +22,11 @@ async function detail(id: number, signal?: AbortSignal): Promise<{ order: AdminW
   if (operation.checkout !== null) {
     const sale = object(operation.checkout)
     if (sale.id !== row.cashier_sale_id || !Number.isSafeInteger(sale.total_cents) || sale.total_cents !== row.total_cents || typeof sale.folio !== 'string' || !['SENT_TO_CASHIER', 'PAYMENT_PENDING', 'PAID', 'DELIVERED', 'CANCELLED'].includes(String(sale.status))) throw new BackendHttpError(502, 'INCOMPATIBLE_RESPONSE')
-    checkout = { saleId: apiId(sale.id), folio: sale.folio, status: String(sale.status), totalCents: sale.total_cents as number }
+    if (sale.refunded !== undefined && typeof sale.refunded !== 'boolean') throw new BackendHttpError(502, 'INCOMPATIBLE_RESPONSE')
+    checkout = {
+      saleId: apiId(sale.id), folio: sale.folio, status: String(sale.status),
+      totalCents: sale.total_cents as number, refunded: sale.refunded === true,
+    }
   } else if (row.cashier_sale_id !== null) throw new BackendHttpError(502, 'INCOMPATIBLE_RESPONSE')
   return { serverTime: utc(operation.server_time), order: { id: String(row.id), orderNumber: operation.order_number, revision: row.revision,
     branch: { id: String(branch.id), code: branch.code, name: branch.name }, customer: { name: row.customer_name, phone: row.customer_phone, email: row.customer_email },
@@ -31,15 +35,30 @@ async function detail(id: number, signal?: AbortSignal): Promise<{ order: AdminW
     items: checked.items.map(item => ({ productId: String(item.product_id), name: item.product_name, code: item.internal_code, quantity: item.quantity,
       listPriceCents: item.list_price_cents, unitPriceCents: item.unit_price_cents, promotionName: item.promotion_name, lineTotalCents: item.line_total_cents })) } }
 }
-export function loadAdminWebOrders(signal?: AbortSignal): Promise<AdminWebOrdersResponse> {
+export function loadAdminWebOrders(
+  signal?: AbortSignal,
+  query: { beforeId?: string; folio?: string } = {},
+): Promise<AdminWebOrdersResponse> {
   return request(async () => {
     const { token } = requireBackendAccess()
-    const result = await createBackendAdminOrderService().list(token, { limit: 100 }, signal)
+    const limit = 20
+    const result = await createBackendAdminOrderService().list(token, {
+      limit,
+      ...(query.beforeId ? { beforeId: backendId(query.beforeId) } : {}),
+      ...(query.folio ? { folio: query.folio } : {}),
+    }, signal)
     const items: AdminWebOrder[] = []
     let serverTime: string | undefined
     // Bound concurrency to the API connection pool; each detail is scoped again on the server.
-    for (const row of result.items) { const saved = await detail(row.id, signal); items.push(saved.order); serverTime = saved.serverTime }
-    return { schemaVersion: 1, items, page: { limit: 100, hasMore: result.next_before_id !== null,
+    for (let offset = 0; offset < result.items.length; offset += 4) {
+      signal?.throwIfAborted()
+      const batch = await Promise.all(result.items.slice(offset, offset + 4).map(row => detail(row.id, signal)))
+      for (const saved of batch) {
+        items.push(saved.order)
+        serverTime = saved.serverTime
+      }
+    }
+    return { schemaVersion: 1, items, page: { limit, hasMore: result.next_before_id !== null,
       nextCursor: result.next_before_id === null ? null : { id: String(result.next_before_id), createdAt: items.at(-1)!.createdAt } }, ...(serverTime ? { serverTime } : {}) }
   }, signal)
 }
@@ -50,13 +69,18 @@ export function setAdminWebOrderStatus(orderId: string, nextStatus: WebOrderStat
     const result = await createBackendAdminOrderService().update(token, id, { status: nextStatus, expected_revision: expectedRevision, observation: null }, signal)
     const saved = await detail(id, signal)
     if (saved.order.status !== result.status || saved.order.revision !== result.revision) throw new BackendAdminOrderError(409, 'WEB_ORDER_VERSION_CONFLICT')
-    return { schemaVersion: 1, orderId, status: saved.order.status, revision: result.revision, updatedAt: saved.order.updatedAt, idempotentReplay: result.idempotent_replay }
+    return { schemaVersion: 1, orderId, status: saved.order.status, checkout: saved.order.checkout, revision: result.revision, updatedAt: saved.order.updatedAt, idempotentReplay: result.idempotent_replay }
   }, signal)
 }
 export function sendWebOrderToCashier(orderId: string) {
   return request(async () => {
     const { token } = requireBackendAccess()
     const result = await createBackendAdminOrderService().sendToCashier(token, backendId(orderId))
+    if (result.idempotent_replay) {
+      const saved = await detail(backendId(orderId))
+      if (saved.order.checkout?.saleId !== String(result.sale_id)) throw new BackendHttpError(502, 'INCOMPATIBLE_RESPONSE')
+      return saved.order.checkout
+    }
     return { saleId: String(result.sale_id), folio: result.folio, status: result.status, totalCents: result.total_cents }
   })
 }

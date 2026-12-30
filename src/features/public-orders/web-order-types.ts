@@ -64,7 +64,7 @@ export interface AdminWebOrder {
   status: WebOrderStatus
   createdAt: string
   updatedAt: string
-  checkout?: { saleId: string; folio: string; status: string; totalCents: number } | null
+  checkout?: { saleId: string; folio: string; status: string; totalCents: number; refunded?: boolean } | null
   items: AdminWebOrderItem[]
 }
 
@@ -80,6 +80,7 @@ export interface AdminWebOrdersResponse {
 }
 
 export interface WebOrderStatusResult {
+  checkout?: AdminWebOrder['checkout']
   revision?: number
   schemaVersion: 1
   orderId: string

@@ -119,12 +119,7 @@ function AuthorizedAdminPage({ context, authorizedTabs, onRefreshAccess }: { con
       <div className="dashboard-panel open embedded">
         <div className="dashboard-header">
           <div className="dashboard-title-area">
-            <span className="dashboard-brand-mark" aria-hidden="true">VD</span>
-            <div>
-              <p className="dashboard-kicker">Administración interna</p>
-              <h2 ref={headingRef} tabIndex={-1}>Vivero Dulcinea</h2>
-              <p className="demo-copy">Gestión de productos, pedidos y operación de sucursal.</p>
-            </div>
+            <h2 ref={headingRef} tabIndex={-1}>Administración</h2>
           </div>
           <AdminSessionActions compact role={context.role?.displayName ?? 'Administración'}>
             <button
@@ -162,9 +157,8 @@ function AuthorizedAdminPage({ context, authorizedTabs, onRefreshAccess }: { con
 
             <Link to="/panel" className="admin-sidebar-brand">
               <img src={logo} alt="" />
-              <span>Vivero Dulcinea<small>Administración</small></span>
+              <span>Vivero Dulcinea</span>
             </Link>
-            <p className="admin-nav-caption">Tu vivero, en orden</p>
             <div id="admin-task-navigation-drawer" className={`admin-nav-drawer ${mobileNavOpen ? 'open' : ''}`}>
               <AdminNavigation authorized={authorizedTabs} tab={tab} canCashier={canCashier} onSelect={selectTab} />
             </div>
@@ -176,10 +170,6 @@ function AuthorizedAdminPage({ context, authorizedTabs, onRefreshAccess }: { con
           </aside>
 
           <section className="dashboard-content">
-            <div className="admin-content-context">
-              <span>Administración / {ADMIN_MODULE_RULES.find((item) => item.id === tab)?.label.replace(/^[^\p{L}\p{N}]+/u, '')}</span>
-              <span>Vivero Dulcinea</span>
-            </div>
             {notice && <p className="form-notice" aria-live="polite">{notice}</p>}
             <div id="admin-task-panel" role="region" aria-labelledby={`admin-task-${activeTask?.id}`}>
 
@@ -275,7 +265,7 @@ function AuthorizedAdminPage({ context, authorizedTabs, onRefreshAccess }: { con
                   {isReportsLoading && dailySales.length === 0 && (
                     <div className="cashier-status-container" role="status">
                       <div className="loading-spinner" />
-                      <p>Generando reportes a partir de transacciones de MariaDB...</p>
+                      <p>Preparando el reporte…</p>
                     </div>
                   )}
 
@@ -324,7 +314,7 @@ function AuthorizedAdminPage({ context, authorizedTabs, onRefreshAccess }: { con
                           />
                         </div>
                       ) : (
-                        <p className="module-permission-note">No tienes el permiso VIEW_REPORTS para visualizar las métricas de ingresos.</p>
+                        <p className="module-permission-note">Tu cuenta no tiene acceso a los ingresos.</p>
                       )}
 
                       {/* Tablas de Reportes */}
@@ -333,7 +323,7 @@ function AuthorizedAdminPage({ context, authorizedTabs, onRefreshAccess }: { con
                         <div className="botanical-section-card">
                           <div className="botanical-section-header">
                             <span>📅</span>
-                            <h4>Historial Diario de Ventas (PAID)</h4>
+                            <h4>Ventas cobradas por día</h4>
                           </div>
                           <DataTable
                             headings={['Fecha', 'Sucursal', 'Ventas', 'Descuentos', 'Ingresos']}

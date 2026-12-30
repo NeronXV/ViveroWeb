@@ -166,7 +166,7 @@ export function BranchDirectory({ active }: { active: boolean }) {
             <span>🏬</span> Directorio de Sucursales
           </h3>
           <p style={{ margin: '0.25rem 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            Gestión centralizada de ubicaciones físicas y asignaciones operativas en MariaDB.
+            Consulta el personal y las ventas pendientes de cada sucursal.
           </p>
         </div>
         {canManageBranches && (
@@ -727,7 +727,7 @@ export function StaffDirectory({ active, canAssignRoles }: { active: boolean; ca
             <span>👥</span> Personal y Roles
           </h3>
           <p style={{ margin: '0.25rem 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            Directorio institucional de MariaDB. Acciones de asignación protegidas por jerarquía.
+            Gestiona los roles y las sucursales del equipo.
           </p>
         </div>
       </div>
