@@ -4,6 +4,7 @@ export interface CashierTicketModel {
   folio: string
   saleCreatedAt: string
   paidAt: string
+  refunded: boolean
   branchName: string
   createdByLabel: string | null
   items: CashierSaleDetailItem[]
@@ -37,6 +38,7 @@ export function buildCashierTicket(result: CashierPaymentResultResponse): Cashie
     folio: result.sale.folio,
     saleCreatedAt: result.sale.createdAt,
     paidAt: result.payment.createdAt,
+    refunded: result.refunded === true,
     branchName: result.branch.name,
     createdByLabel: result.sale.createdByLabel,
     items: result.items.map(({ id, productName, quantity, unitPriceCents, lineTotalCents }) => ({

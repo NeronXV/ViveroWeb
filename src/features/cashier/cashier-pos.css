@@ -3,7 +3,7 @@
   .cashier-pos { background: #f3f6f2; padding: 28px 24px; min-height: 100vh; }
   .cashier-pos .desk-shell { max-width: 1480px; }
   .cashier-pos .desk-header { gap: 16px; margin-bottom: 18px; }
-  .cashier-pos h1 { font-family: var(--font-body); font-weight: 700; font-size: clamp(1.65rem, 2.3vw, 2rem); }
+  .cashier-pos h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.65rem, 2.3vw, 2rem); }
   .cashier-pos .desk-eyebrow { color: #39604b; }
   .cashier-pos .desk-muted { font-size: .85rem; }
   .cashier-pos :is(button, summary) { min-height: 48px; }
@@ -12,6 +12,7 @@
   .cashier-pos .pos-modes button { padding: 12px 22px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: #42584b; font: 650 .95rem var(--font-body); cursor: pointer; }
   .cashier-pos .pos-modes button[aria-pressed=true] { border-color: #174b3b; color: #174b3b; }
   .cashier-pos .pos-modes button[aria-pressed=true]:disabled { opacity: 1; }
+  .cashier-pos .pos-workspace[hidden] { display: none; }
   .cashier-pos .pos-workspace { display: grid; grid-template-columns: minmax(275px, .85fr) minmax(0, 2fr); align-items: start; gap: 20px; }
   .cashier-pos .pos-workspace[hidden] { display: none; }
   .cashier-pos .desk-card { padding: 22px; border-radius: 16px; border-color: #dce5dd; box-shadow: 0 4px 18px #183c2510; }
@@ -35,7 +36,7 @@
   .cashier-pos .pos-row-detail { justify-self: end; }
   .cashier-pos .pos-ticket-pane { min-width: 0; }
   .cashier-pos .pos-no-selection { min-height: 425px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 12px; color: #496252; }
-  .cashier-pos .pos-no-selection > span { font-size: 3rem; color: #174b3b; background: #edf5ef; border-radius: 50%; padding: 16px 26px; }
+  .cashier-pos .pos-no-selection p { max-width: 38ch; line-height: 1.6; }
   .cashier-pos .pos-no-selection h2 { font: 650 1.25rem var(--font-body); color: #183c2b; }
   .cashier-pos .desk-detail-layout, .cashier-pos .desk-receipt-layout { max-width: none; margin: 0; }
   .cashier-pos .desk-payment-layout { grid-template-columns: minmax(0, 1fr) minmax(290px, 1fr); gap: 16px; }
@@ -49,9 +50,11 @@
   .cashier-pos .desk-detail-actions button { width: 100%; font-size: 1rem; min-height: 56px; }
   .cashier-pos .desk-payment { border-top: 4px solid #174b3b; }
   .cashier-pos .desk-payment-total { font-family: var(--font-body); font-weight: 750; margin: 10px 0 22px; }
-  .cashier-pos .desk-methods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .cashier-pos .desk-methods label { min-height: 56px; justify-content: center; flex-wrap: wrap; padding: 8px 3px; font-size: .77rem; }
+  .cashier-pos .desk-methods { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 6px; }
+  .cashier-pos .desk-methods label { min-height: 56px; justify-content: center; flex-direction: column; padding: 8px 3px; font-size: .77rem; }
   .cashier-pos .desk-confirm { min-height: 48px; align-items: center; margin: 16px 0; }
+  .cashier-pos .desk-change { gap: 8px; flex-wrap: wrap; overflow-wrap: anywhere; }
+  .cashier-pos .desk-change.desk-short { background: #fff5db; color: #5f4109; }
   .cashier-pos .desk-payment .desk-primary { min-height: 56px; }
   .cashier-pos .cashier-ticket-print-header { position: static; inset: auto; z-index: auto; background: transparent; box-shadow: none; width: auto; padding: 0 0 .65rem; }
   .cashier-pos .desk-success > .cashier-print-ticket { width: 100%; max-width: 320px; margin: 24px auto 18px; padding: 18px; border: 1px solid #e1e5e1; border-radius: 2px; background: #fff; color: #111; box-shadow: 0 5px 18px #183c2514; font-size: .75rem; line-height: 1.45; }
@@ -62,7 +65,12 @@
   .cashier-pos section[aria-label="Cancelación de venta"] .botanical-section-card { padding: 14px 20px; margin: 12px 0; border-radius: 12px; box-shadow: none; }
   .cashier-pos section[aria-label="Cancelación de venta"] summary { min-height: 48px; display: list-item; padding: 12px 0; cursor: pointer; color: #745039; }
   .cashier-pos .desk-tools { margin-top: 18px; gap: 12px; }
-  .cashier-pos .desk-tools .botanical-section-card { padding: 12px 20px; border-radius: 12px; }
+  .cashier-pos .desk-tools .botanical-section-card { padding: 12px 20px; border-radius: 12px; overflow-wrap: anywhere; }
+  .cashier-pos .desk-operations :is(details > p, fieldset > p) { font-size: .9rem; line-height: 1.5; margin-bottom: 10px; }
+  .cashier-pos .desk-operations fieldset { min-width: 0; border: 0; border-top: 1px solid var(--surface-border); margin: 20px 0 8px; padding: 12px 0 0; }
+  .cashier-pos .desk-operations legend { font-weight: 700; padding-right: 12px; }
+  .cashier-pos .desk-operations button { min-height: 46px; width: 100%; margin-bottom: 12px; }
+  .cashier-pos .desk-operations .desk-confirm { margin: 4px 0 12px; line-height: 1.45; }
   .cashier-pos .counter-sale { border: 0; background: transparent; padding: 0; }
   .cashier-pos .counter-sale > .section-header-row { padding: 0; margin-bottom: 18px; }
   .cashier-pos .counter-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(340px, 1fr); gap: 20px; align-items: start; }
@@ -98,8 +106,10 @@
     .cashier-pos .pos-workspace { grid-template-columns: 1fr; }
     .cashier-pos .counter-grid { grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); gap: 16px; }
     .cashier-pos .counter-search fieldset { grid-template-columns: 1fr; }
-    .cashier-pos .pos-pending-list { max-height: 165px; }
-    .cashier-pos .pos-no-selection { min-height: 220px; }
+    .cashier-pos .pos-pending-list { max-height: none; overflow: visible; padding: 0; }
+    .cashier-pos .pos-selected .desk-pending,
+    .cashier-pos .pos-workspace:not(.pos-selected) .pos-ticket-pane { display: none; }
+    .cashier-pos .desk-header-actions { gap: 8px; }
     .cashier-pos .desk-payment { position: static; }
   }
   @media (max-width: 600px) {

@@ -10,8 +10,8 @@ import { CashierSalesCoordinator } from './useCashierSales'
 const sale = { id: '8', folio: 'VD-0008', createdAt: '2026-10-09T12:00:00Z', totalCents: 61000, itemCount: 2,
   status: 'SENT_TO_CASHIER', createdByLabel: 'Usuario ficticio', claimState: 'AVAILABLE' as const, claimExpiresAt: null, serverTime: '2026-10-09T12:00:00Z' }
 const pending = createPaymentAttempt('2', '8', 'a'.repeat(64))
-const panel: CashierPaymentPanelProps = { attempt: { ...pending, status: 'CLAIMED', claimToken: 'b'.repeat(64) }, busy: false, detailReady: true, blockedByOther: false,
-  method: 'CASH', received: '700.00', reference: '', total: 61000, change: 9000, enoughCash: true, error: null, payloadLocked: false,
+const panel: CashierPaymentPanelProps = { attempt: { ...pending, status: 'CLAIMED', claimToken: 'b'.repeat(64) }, busy: false, detailReady: true, blockedByOther: false, recoveringPaidSale: false,
+  method: 'CASH', received: '700.00', reference: '', total: 61000, receivedCents: 70000, error: null, payloadLocked: false,
   onMethod: () => {}, onReceived: () => {}, onReference: () => {}, onConfirm: () => {}, onOpen: () => {}, onCheck: () => {}, onBack: () => {}, onFinish: () => {}, onReload: () => {} }
 function memory() {
   const values = new Map<string, string>()
@@ -37,6 +37,28 @@ it('cash requires only amount and explicit confirmation, showing the change', ()
   expect(html).toContain('Efectivo recibido'); expect(html).toContain('90.00'); expect(html).toContain('Confirmar cobro')
   expect(html).toMatch(/type="checkbox" required=""/); expect(html).not.toContain('Referencia de transferencia')
 })
+it('shows the exact shortfall and blocks payment until the typed amount covers the sale', () => {
+  const short = renderToStaticMarkup(<CashierPaymentPanel {...panel} received="569.50" receivedCents={56950} />)
+  expect(short).toContain('Faltan')
+  expect(short).toContain('$40.50 MXN')
+  expect(short).toMatch(/type="checkbox" required="" disabled=""/)
+  expect(short).toMatch(/type="submit" disabled=""/)
+  const exact = renderToStaticMarkup(<CashierPaymentPanel {...panel} received="610" receivedCents={61000} />)
+  expect(exact).toContain('Cambio')
+  expect(exact).toContain('$0.00 MXN')
+  expect(exact).not.toMatch(/Faltan|disabled=""/)
+})
+it('does not display change on blank or invalid cash inputs or block non-cash payments', () => {
+  for (const received of ['', '3.005']) {
+    const html = renderToStaticMarkup(<CashierPaymentPanel {...panel} received={received} receivedCents={null} />)
+    expect(html).not.toMatch(/Faltan|Cambio/)
+    expect(html).toMatch(/type="submit" disabled=""/)
+  }
+  for (const method of ['CARD', 'TRANSFER'] as const) {
+    const html = renderToStaticMarkup(<CashierPaymentPanel {...panel} method={method} receivedCents={null} />)
+    expect(html).not.toMatch(/Faltan|Cambio|type="submit" disabled/)
+  }
+})
 it('a blocked desk disables the payment form and its navigation', () => {
   const html = renderToStaticMarkup(<CashierPaymentPanel {...panel} busy />)
   expect(html).toContain('<fieldset disabled="">')
@@ -57,6 +79,18 @@ it('uncertain and confirming states expose critical notices and never another co
     expect(html).not.toContain('<form'); expect(html).not.toContain('Confirmar cobro'); expect(html).not.toContain('Volver a ventas pendientes')
     expect(html).toContain(status === 'UNCERTAIN' ? 'Comprobar resultado' : 'Registrando pago')
   }
+})
+it('offers one recovery action when a previously uncertain sale is already paid', () => {
+  const html = renderToStaticMarkup(<CashierPaymentPanel {...panel} recoveringPaidSale detailReady={false}
+    attempt={{ ...pending, status: 'UNCERTAIN', errorMsg: 'No se confirmó el resultado.' }} />)
+  expect(html).toContain('Recuperar comprobante')
+  expect(html).toContain('No vuelvas a cobrar')
+  expect(html).not.toMatch(/No se confirmó|Confirmar cobro|<form/)
+  expect(html.match(/<button/g)).toHaveLength(1)
+  const failed = renderToStaticMarkup(<CashierPaymentPanel {...panel} recoveringPaidSale detailReady={false}
+    attempt={{ ...pending, status: 'UNCERTAIN' }} error="No se pudo recuperar el ticket." />)
+  expect(failed).toContain('No se pudo recuperar el ticket.')
+  expect(failed).toContain('No vuelvas a cobrar')
 })
 it('expired attention permits reopening and recovered payloads remain locked', () => {
   expect(renderToStaticMarkup(<CashierPaymentPanel {...panel} attempt={{ ...pending, status: 'EXPIRED' }} />)).toContain('Volver a abrir cobro')

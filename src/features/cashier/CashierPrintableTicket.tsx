@@ -22,6 +22,7 @@ function TicketContent({ ticket, portal = false, id, reprint = false }: { ticket
           <span>{ticket.branchName}</span>
           <h5>Comprobante interno — sin validez fiscal</h5>
           {reprint && <strong>REIMPRESIÓN</strong>}
+          {ticket.refunded && <strong>PAGO DEVUELTO</strong>}
         </header>
 
         <dl className="cashier-ticket-print-meta">

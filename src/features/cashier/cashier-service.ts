@@ -96,8 +96,9 @@ export function getCashierPaymentResult(saleId: string, idempotencyKey: string, 
     }
     const receipt = parseBackendPaymentReceipt(result, { saleId: id, cashierId: context.user.id, branchId: context.branch.id })
     const canonical = await createBackendCashierService().receipt(token, receipt.payment.id, { userId: context.user.id, branchId: context.branch.id }, signal)
+    if (canonical.sale.id !== id || canonical.sale.total_cents !== receipt.sale.total_cents) throw new Error('receipt')
     const detail = await backendHttp(`cashier/sales/${id}?view=operations`, 'GET', undefined, signal), metadata = object(detail.operation)
-    return parseCashierPaymentResultResponse({ schemaVersion: 1, status: 'SUCCEEDED',
+    return parseCashierPaymentResultResponse({ schemaVersion: 1, status: 'SUCCEEDED', refunded: canonical.refund !== null,
       sale: { id: saleId, folio: canonical.sale.folio, createdAt: utc(metadata.created_at), totalCents: canonical.sale.total_cents, createdByLabel: metadata.created_by_label },
       items: canonical.items.map(row => itemView(row)), branch: { name: canonical.branch.name },
       payment: { method: canonical.payment.method, amountReceivedCents: canonical.payment.method === 'CASH' ? canonical.payment.amount_received_cents : null,

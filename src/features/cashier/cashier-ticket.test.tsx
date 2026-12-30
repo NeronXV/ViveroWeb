@@ -101,6 +101,14 @@ describe('ticket interno de Caja', () => {
     expect(classList.remove).toHaveBeenCalledWith('print-cashier-ticket')
   })
 
+  it('indica una devolución total en la reimpresión y conserva los importes del comprobante', () => {
+    const html = renderToStaticMarkup(<CashierPrintableTicket result={{ ...result(), refunded: true }} reprint />)
+    expect(html).toContain('REIMPRESIÓN')
+    expect(html).toContain('PAGO DEVUELTO')
+    expect(html).toContain('135.00')
+    expect(renderToStaticMarkup(<CashierPrintableTicket result={result()} reprint />)).not.toContain('PAGO DEVUELTO')
+  })
+
   it('marca las reimpresiones y escapa nombres sin exponer identificadores internos', () => {
     const payment = result()
     payment.items![0].productName = '<script>alert(1)</script> Piñón'

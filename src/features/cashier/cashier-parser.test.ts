@@ -306,6 +306,9 @@ describe('parseCashierPaymentResultResponse', () => {
     expect(result.status).toBe('SUCCEEDED')
     expect(result.sale?.createdByLabel).toBe('Ana Ventas')
     expect(result.items?.[0].productName).toBe('Aloe vera')
+    expect(result.refunded).toBeUndefined()
+    expect(parseCashierPaymentResultResponse({ ...payload, refunded: true }).refunded).toBe(true)
+    expect(() => parseCashierPaymentResultResponse({ ...payload, refunded: 'false' })).toThrow()
   })
 
   it('acepta una respuesta NOT_FOUND de recuperación correcta', () => {
@@ -317,6 +320,7 @@ describe('parseCashierPaymentResultResponse', () => {
     const result = parseCashierPaymentResultResponse(payload)
     expect(result.status).toBe('NOT_FOUND')
     expect(result.sale).toBeUndefined()
+    expect(() => parseCashierPaymentResultResponse({ ...payload, refunded: true })).toThrow()
   })
 
   it('rechaza una respuesta NOT_FOUND que contenga propiedades opcionales', () => {
