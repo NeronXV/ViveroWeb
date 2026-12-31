@@ -78,8 +78,8 @@ async function pageWithCart(phone = '55555555') {
   await page.locator('article').filter({ has: page.getByRole('heading', { name: 'Planta sintética', exact: true }) }).getByRole('button', { name: /Agregar/ }).click()
   await page.getByLabel('Nombre completo').fill('Cliente sintético')
   await page.getByLabel('Teléfono', { exact: true }).fill(phone)
-  await page.getByRole('button', { name: 'Cotizar pedido', exact: true }).click()
-  await page.getByRole('button', { name: 'Confirmar pedido con total cotizado', exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Revisar pedido', exact: true }).click()
+  await page.getByRole('button', { name: 'Confirmar pedido', exact: true }).waitFor()
   return page
 }
 async function isolated(name, run) {
@@ -90,24 +90,50 @@ async function isolated(name, run) {
   try { await run(); checks.push(name); console.log(`PASS: ${name}`) } finally { await context.close() }
 }
 const pending = page => page.evaluate(key => localStorage.getItem(key), attemptKey)
-const confirm = page => page.getByRole('button', { name: 'Confirmar pedido con total cotizado', exact: true }).click()
+const confirm = page => page.getByRole('button', { name: 'Confirmar pedido', exact: true }).click()
 const recovered = page => page.getByRole('button', { name: 'Recuperar o reenviar pedido original', exact: true }).click()
 const confirmed = page => page.locator('.cart-panel .public-order-receipt').waitFor()
 try {
   browser = await chromium.launch({ headless: true, channel: 'chrome' })
+  await isolated('catalog fits small screens and shows the first purchase action', async () => {
+    const page = await context.newPage()
+    for (const width of [320, 390, 1366]) {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto(origin + '/catalogo')
+      const add = page.locator('article').first().getByRole('button', { name: /Agregar/ })
+      await add.waitFor()
+      await page.evaluate(() => document.fonts.ready)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width)
+      const button = await add.boundingBox()
+      assert.ok(button && button.y + button.height <= 844, 'First product action below screen at ' + width)
+    }
+  })
+  await isolated('availability distinguishes branch stock from unavailable plants', async () => {
+    const page = await context.newPage()
+    await page.route('**/api/v1/plants/details?*', route => route.fulfill({ json: {
+      schema_version: 1,
+      items: products.map(p => ({ id: p.id, presentation: null, maximum_height_cm: null, special_care: '',
+        availability: p.id === 1 ? 'AVAILABLE_IN_BRANCH' : 'UNAVAILABLE' })),
+    } }))
+    await page.goto(origin + '/catalogo')
+    await page.getByText('Disponible en sucursal', { exact: true }).waitFor()
+    await page.getByText('Agotada', { exact: true }).waitFor()
+    assert.ok(await page.getByRole('button', { name: 'Sin existencias', exact: true }).isDisabled())
+    assert.ok(await page.getByRole('button', { name: 'Agregar', exact: true }).isEnabled())
+  })
   await isolated('invalid phone can be corrected and quoted again', async () => {
     const page = await pageWithCart('abc'); await confirm(page)
-    await page.getByRole('button', { name: 'Cotizar pedido', exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Revisar pedido', exact: true }).waitFor()
     assert.equal(await pending(page), null); assert.equal(await page.getByLabel('Teléfono', { exact: true }).inputValue(), 'abc')
     await page.getByLabel('Teléfono', { exact: true }).fill('55555555')
-    await page.getByRole('button', { name: 'Cotizar pedido', exact: true }).click(); await confirm(page); await confirmed(page)
+    await page.getByRole('button', { name: 'Revisar pedido', exact: true }).click(); await confirm(page); await confirmed(page)
     assert.equal(state.orders.size, 1); assert.notEqual(state.posts[0].key, state.posts[1].key)
   })
   await isolated('price rejection invalidates the quotation', async () => {
     const page = await pageWithCart(); state.price = 125; await confirm(page)
-    await page.getByRole('button', { name: 'Cotizar pedido', exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Revisar pedido', exact: true }).waitFor()
     assert.equal(await pending(page), null)
-    await page.getByRole('button', { name: 'Cotizar pedido', exact: true }).click(); await confirm(page); await confirmed(page)
+    await page.getByRole('button', { name: 'Revisar pedido', exact: true }).click(); await confirm(page); await confirmed(page)
     assert.equal(state.orders.size, 1); assert.equal(JSON.parse(state.posts[1].body).expected_total_cents, 125)
   })
   await isolated('legacy invalid attempt restores contact after reload and can be corrected', async () => {
@@ -119,21 +145,21 @@ try {
     }, { key: attemptKey, attempt: original })
     const page = await context.newPage(); await page.goto(origin + '/catalogo')
     await page.getByRole('button', { name: /Ver carrito/ }).click(); await recovered(page)
-    await page.getByRole('button', { name: 'Cotizar pedido', exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Revisar pedido', exact: true }).waitFor()
     assert.equal(await page.getByLabel('Teléfono', { exact: true }).inputValue(), 'abc')
     assert.equal(await page.getByLabel('Notas', { exact: false }).inputValue(), 'Nota conservada')
     assert.equal(await pending(page), null); assert.equal(state.posts[0].key, original.key)
     await page.getByLabel('Teléfono', { exact: true }).fill('55555555')
-    await page.getByRole('button', { name: 'Cotizar pedido', exact: true }).click(); await confirm(page); await confirmed(page)
+    await page.getByRole('button', { name: 'Revisar pedido', exact: true }).click(); await confirm(page); await confirmed(page)
     assert.equal(state.orders.size, 1); assert.notEqual(state.posts[1].key, original.key)
   })
   await isolated('withdrawn product can be replaced after rejection', async () => {
     const page = await pageWithCart(); state.removed = true; await confirm(page)
-    await page.getByRole('button', { name: 'Cotizar pedido', exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Revisar pedido', exact: true }).waitFor()
     await page.getByRole('button', { name: 'Eliminar Planta sintética', exact: true }).click()
     await page.locator('.cart-panel').getByRole('button', { name: 'Cerrar carrito', exact: true }).click()
     await page.locator('article').filter({ has: page.getByRole('heading', { name: 'Planta alternativa', exact: true }) }).getByRole('button', { name: /Agregar/ }).click()
-    await page.getByRole('button', { name: 'Cotizar pedido', exact: true }).click(); await confirm(page); await confirmed(page)
+    await page.getByRole('button', { name: 'Revisar pedido', exact: true }).click(); await confirm(page); await confirmed(page)
     assert.equal(state.orders.size, 1); assert.equal(JSON.parse(state.posts[1].body).items[0].product_id, 2)
   })
   await isolated('lost accepted response survives reload without another order', async () => {
@@ -182,6 +208,18 @@ try {
     assert.equal(state.orders.size, 1); assert.equal(state.posts.length, 1)
   })
   assert.deepEqual(failures, [])
+  await isolated('receipt never covers the cart close button', async () => {
+    const page = await pageWithCart()
+    await confirm(page)
+    await confirmed(page)
+    for (const width of [390, 1366]) {
+      await page.setViewportSize({ width, height: 844 })
+      await page.locator('.cart-header button').click({ trial: true, timeout: 3000 })
+    }
+    await page.locator('.cart-header button').click()
+    await page.locator('.cart-panel.open').waitFor({ state: 'hidden' })
+    assert.equal(state.orders.size, 1)
+  })
   console.log(`Public cart browser: ${checks.length} synthetic scenarios passed; external traffic blocked.`)
 } finally {
   if (context) await context.close()

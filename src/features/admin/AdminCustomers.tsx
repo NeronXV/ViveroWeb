@@ -130,17 +130,12 @@ export function AdminCustomers({ active }: { active: boolean }) {
     <section className="db-tab-content active" aria-busy={customers.status === 'loading' || customers.isMutating}>
       <div className="section-header-row">
         <div>
-          <h3>Administración de Clientes</h3>
-          <p className="real-data-copy">Directorio real en MariaDB. Operaciones administrativas protegidas.</p>
+          <h3>Clientes</h3>
+          <p className="real-data-copy">Busca una ficha activa por nombre, teléfono o correo.</p>
         </div>
         <button type="button" className="catalog-action" onClick={handleCreateOpen}>
           + Registrar Cliente
         </button>
-      </div>
-
-      {/* Info Notice about contract */}
-      <div className="dashboard-filters-card" style={{ marginBottom: '1.5rem', backgroundColor: 'var(--surface-variant)', color: 'var(--text-secondary)', padding: '1rem', borderRadius: '8px', fontSize: '0.85rem' }}>
-        📢 <strong>Nota de búsqueda:</strong> El contrato de backend actual requiere una búsqueda por coincidencia (nombre, correo o teléfono) de al menos 2 caracteres y no provee un listado completo por razones de optimización y seguridad. Solo se muestran clientes activos.
       </div>
 
       {/* Search Filter Card */}

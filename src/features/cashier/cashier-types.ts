@@ -91,6 +91,7 @@ export interface CashierConfirmResponse {
 export interface CashierPaymentResultResponse {
   schemaVersion: 1
   status: 'SUCCEEDED' | 'NOT_FOUND'
+  refunded?: boolean
   sale?: {
     id: string
     folio: string

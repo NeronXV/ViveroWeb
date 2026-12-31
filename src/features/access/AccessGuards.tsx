@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 
 import { useDocumentTitle, useHeadingFocus } from '../../app/usePageAccessibility'
 import { hasCapability } from './access-helpers'
@@ -15,9 +15,11 @@ function StableAccessLoading() {
 
 export function RequireSession({ returnTo, children }: { returnTo: ProtectedDestination; children: ReactNode }) {
   const { status } = useAuth()
+  const { search } = useLocation()
+  const openStock = returnTo === '/admin' && search === '?tab=stock'
 
   if (status === 'initializing') return <StableAccessLoading />
-  if (status === 'anonymous') return <Navigate to={getLoginPath(returnTo)} replace />
+  if (status === 'anonymous') return <Navigate to={getLoginPath(returnTo)} state={{ openStock }} replace />
   if (status === 'error') return <AccessDenied reason="No fue posible verificar la sesión. Inicia sesión nuevamente." />
   return children
 }

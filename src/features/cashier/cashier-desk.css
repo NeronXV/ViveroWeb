@@ -14,13 +14,13 @@
   .cashier-desk .desk-secondary { color: var(--text-primary); background: transparent; border: 1px solid var(--surface-border); }
   .cashier-desk .desk-secondary:hover:not(:disabled) { background: var(--accent-light); }
   .cashier-desk button:disabled { opacity: .55; cursor: not-allowed; }
-  .cashier-desk :is(button, input, textarea, summary, a):focus-visible { outline: 3px solid var(--primary-light); outline-offset: 4px; }
+  .cashier-desk :is(button, input, select, textarea, summary, a):focus-visible { outline: 3px solid var(--primary-light); outline-offset: 4px; }
   .cashier-desk .desk-card { background: var(--surface-color); border: 1px solid var(--surface-border); border-radius: 20px; padding: 28px; box-shadow: var(--shadow-sm); min-width: 0; }
   .cashier-desk .desk-section-head { display: flex; justify-content: space-between; gap: 20px; align-items: center; margin-bottom: 24px; }
   .cashier-desk .desk-search { padding-bottom: 22px; margin-bottom: 8px; border-bottom: 1px solid var(--surface-border); }
   .cashier-desk .desk-search > label { display: block; font-size: .8rem; font-weight: 600; margin-bottom: 7px; }
   .cashier-desk .desk-search > div { display: flex; gap: 10px; max-width: 650px; }
-  .cashier-desk .desk-search input, .cashier-desk .desk-field input { border: 1px solid var(--surface-border); border-radius: 12px; min-height: 48px; background: var(--bg-color); color: var(--text-primary); font: inherit; padding: 12px 14px; min-width: 0; width: 100%; }
+  .cashier-desk .desk-search input, .cashier-desk .desk-field :is(input, select) { border: 1px solid var(--surface-border); border-radius: 12px; min-height: 48px; background: var(--bg-color); color: var(--text-primary); font: inherit; padding: 12px 14px; min-width: 0; width: 100%; }
   .cashier-desk .desk-search small { display: block; margin-top: 7px; font-size: .77rem; }
   .cashier-desk .desk-sales { list-style: none; margin: 0; padding: 0; }
   .cashier-desk .desk-sale { display: grid; grid-template-columns: minmax(180px, 1fr) auto auto auto; gap: 20px; align-items: center; padding: 24px 0; border-bottom: 1px solid var(--surface-border); }

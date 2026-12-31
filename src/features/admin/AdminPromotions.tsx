@@ -184,7 +184,7 @@ export function AdminPromotions({ active }: { active: boolean }) {
             <span>🏷️</span> Campañas y Promociones de Catálogo
           </h3>
           <p style={{ margin: '0.25rem 0 0', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-            Gestiona descuentos automáticos en el servidor para productos individuales o todo el catálogo.
+            Aplica descuentos a una planta o a todo el catálogo.
           </p>
         </div>
         <button
@@ -300,7 +300,7 @@ export function AdminPromotions({ active }: { active: boolean }) {
       {promoState.status === 'loading' && promoState.promotions.length === 0 && (
         <div className="cashier-status-container" role="status" style={{ marginTop: '2rem' }}>
           <div className="loading-spinner" />
-          <p>Cargando promociones autoritativas de el servidor…</p>
+          <p>Cargando promociones…</p>
         </div>
       )}
 

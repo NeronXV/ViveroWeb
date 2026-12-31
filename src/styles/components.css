@@ -1,5 +1,5 @@
 /* --- HEADER & NAVIGATION --- */
-header {
+.site-header {
   position: fixed;
   top: 0;
   left: 0;
@@ -303,7 +303,7 @@ nav a:hover::after {
 
 /* --- FOOTER & NEWSLETTER --- */
 footer {
-  background-color: var(--primary-color);
+  background-color: #054b3c;
   color: white;
   padding: 5rem 2rem 2rem 2rem;
   border-top: 1px solid var(--surface-border);
@@ -316,6 +316,20 @@ footer {
   grid-template-columns: 1.5fr 1fr 1.5fr;
   gap: 3rem;
   margin-bottom: 4rem;
+}
+
+.footer-brand .logo {
+  color: white;
+  font-size: clamp(1.1rem, 4vw, 1.4rem);
+  margin-bottom: 1rem;
+}
+
+.footer-brand .logo span, .footer-links a:hover {
+  color: #f5da98;
+}
+
+.footer-brand .logo-icon {
+  filter: brightness(0) invert(1);
 }
 
 .footer-brand p {
@@ -376,7 +390,6 @@ footer {
 
 .footer-links a:hover {
   opacity: 1;
-  color: var(--accent-color);
   padding-left: 4px;
 }
 
@@ -400,6 +413,7 @@ footer {
 
 .newsletter-form input {
   flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
   padding: 0.75rem 1.25rem;
@@ -413,8 +427,8 @@ footer {
 }
 
 .newsletter-form button {
-  background-color: var(--accent-color);
-  color: white;
+  background-color: #f5da98;
+  color: #12352b;
   padding: 0 1.5rem;
   border-radius: 50px;
   font-weight: 600;
@@ -422,7 +436,7 @@ footer {
 }
 
 .newsletter-form button:hover {
-  background-color: var(--accent-hover);
+  background-color: #ffe9b6;
 }
 
 .newsletter-consent {
@@ -471,22 +485,36 @@ footer {
 }
 
 @media (max-width: 768px) {
-  nav {
+  .site-header nav {
     display: none;
   }
   .footer-container {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 480px) {
-  .nav-container {
-    padding: 0.75rem 1rem;
+  footer {
+    padding: 2rem 1rem;
   }
 
-  .logo {
+  .newsletter-form {
+    flex-direction: column;
+    border-radius: 1rem;
+  }
+
+  .newsletter-form button {
+    min-height: 44px;
+    padding-inline: 1rem;
+  }
+
+  .nav-container {
+    padding: 0.65rem 0.875rem;
+  }
+
+  .site-header .logo {
     gap: 0.25rem;
-    font-size: 1.1rem;
+    font-size: clamp(.875rem, 4.4vw, 1.1rem);
   }
 
   .logo-icon {

@@ -1,12 +1,12 @@
 /* Editorial administration: scoped to the workspace and sign-in page. */
 .admin-workspace,
 .auth-page {
-  --bg-color: #f6f5f0;
+  --bg-color: #fbf9f6;
   --surface-color: #fff;
   --surface-border: #dcded3;
   --text-primary: #22382c;
   --text-secondary: #657065;
-  --primary-color: #294b37;
+  --primary-color: #00694d;
   --primary-light: #497554;
   --accent-color: #8a642e;
   --accent-light: #eee9dd;
@@ -48,6 +48,16 @@ body.dark-theme .auth-page {
 .admin-workspace .dashboard-header h2 { font-size: 1.2rem; font-weight: 400; color: var(--text-primary); }
 .admin-workspace .dashboard-kicker { font-weight: 500; font-size: .62rem; letter-spacing: .18em; }
 .admin-workspace .dashboard-header-actions { gap: .5rem; }
+.admin-workspace .inventory-active-note { font-size: .875rem; color: var(--text-secondary); margin: 0 0 1.25rem; }
+.admin-workspace .catalog-action.secondary {
+  background: var(--surface-color);
+  color: var(--text-primary);
+  border: 1px solid var(--surface-border);
+}
+.admin-workspace .catalog-action.secondary:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: var(--accent-light);
+}
 .admin-workspace .role-badge-db { background: var(--accent-light); color: var(--accent-color); font-size: .65rem; letter-spacing: .08em; font-weight: 500; }
 .admin-workspace .logout-btn,
 .admin-workspace .theme-toggle-btn-admin { background: transparent; color: var(--text-secondary); font-size: .75rem; box-shadow: none; }
@@ -66,7 +76,6 @@ body.dark-theme .auth-page {
 .admin-sidebar-brand { display: flex; align-items: center; gap: .75rem; padding: 0 .5rem 2.5rem; font-family: var(--font-display); font-size: 1.18rem; }
 .admin-sidebar-brand img { width: 40px; height: 40px; filter: brightness(0) invert(1); opacity: .85; }
 .admin-sidebar-brand small { display: block; margin-top: .4rem; color: #d2b783; font: 500 .58rem var(--font-body); text-transform: uppercase; letter-spacing: .22em; }
-.admin-nav-caption { padding: 0 .75rem; margin-bottom: 1rem; color: #b4c2ad; font-size: .63rem; text-transform: uppercase; letter-spacing: .16em; }
 .admin-workspace .dashboard-sidebar ul { gap: .25rem; }
 .admin-workspace .dashboard-sidebar button.db-nav-item { padding: .8rem .85rem; color: #d9dfd3; font-size: .86rem; font-weight: 400; border: 1px solid transparent; border-radius: 5px; }
 .admin-workspace .dashboard-sidebar button.db-nav-item.active { background: #304637; color: #f0d39a; box-shadow: none; border-color: #52604b; }
@@ -79,7 +88,6 @@ body.dark-theme .auth-page {
 .admin-sidebar-context strong { font-weight: 500; overflow-wrap: anywhere; }
 .admin-sidebar-context a { margin-top: .6rem; padding-top: .85rem; border-top: 1px solid #455444; color: #d2b783; }
 .admin-workspace .dashboard-content { padding: 2rem clamp(1.5rem, 4vw, 5rem) 4rem; }
-.admin-content-context { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 2.5rem; padding-bottom: 1.1rem; border-bottom: 1px solid var(--surface-border); color: var(--text-secondary); font-size: .68rem; letter-spacing: .06em; }
 .admin-workspace .db-tab-content h3 { font-size: clamp(1.8rem, 3vw, 2.65rem); font-weight: 400; color: var(--text-primary); letter-spacing: -.025em; }
 .admin-workspace .tab-desc { font-size: .88rem; line-height: 1.7; }
 .admin-workspace .botanical-section-card,
@@ -108,7 +116,16 @@ body.dark-theme .auth-page {
 .auth-page .login-card .logo { font-size: 1.2rem; }
 .auth-page .auth-form { margin-top: 1.75rem; gap: 1.25rem; }
 .auth-page .auth-form label { font-size: .8rem; font-weight: 500; }
-.auth-page .back-link { font-size: .75rem; }
+.auth-page .back-link { display: inline-block; font-size: .875rem; padding: .625rem .75rem .625rem 0; }
+.auth-page .auth-form .submit-db-btn {
+  border-radius: 12px;
+  background: #00694d;
+  color: white;
+  min-height: 48px;
+  font-weight: 600;
+}
+.auth-page .auth-form .submit-db-btn:hover { background: #00513b; }
+.auth-page .auth-form .submit-db-btn:disabled { opacity: .65; }
 @media (max-width: 1100px) {
   .admin-workspace .dashboard-header { padding: 1rem; }
   .admin-workspace .dashboard-header-actions { margin-left: 0; }
@@ -119,12 +136,10 @@ body.dark-theme .auth-page {
   .admin-workspace .dashboard-body { display: block; overflow: visible; }
   .admin-workspace .dashboard-sidebar { width: 100%; padding: 1rem; }
   .admin-sidebar-brand { padding-bottom: 1rem; }
-  .admin-nav-caption, .admin-sidebar-context { display: none; }
+  .admin-sidebar-context { display: none; }
   .admin-workspace .dashboard-sidebar ul { flex-direction: row; overflow-x: auto; padding: .35rem; }
   .admin-workspace .dashboard-sidebar li { max-width: 220px; }
   .admin-workspace .dashboard-content { padding: 1.5rem 1rem 3rem; overflow: visible; }
-  .admin-content-context { margin-bottom: 1.5rem; }
-  .admin-content-context > span:last-child { display: none; }
   .admin-workspace .dashboard-header-actions { flex-wrap: wrap; }
   .auth-page .login-card { padding: 1.5rem; }
 }

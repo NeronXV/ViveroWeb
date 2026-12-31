@@ -62,7 +62,7 @@ try{
  await page.goto(origin+'/login?returnTo=/admin');
  await page.getByLabel('Correo electrónico').fill('owner@example.invalid');await page.getByLabel('Contraseña',{exact:true}).fill('Synthetic-only-123!');await page.getByRole('button',{name:/Iniciar sesión/i}).click();
  await page.locator('.admin-mobile-nav-toggle').click();await page.locator('#admin-tab-compras').click();
- await page.getByRole('button',{name:'+ Nueva Recepción / Cotización',exact:true}).click();
+ await page.getByRole('button',{name:'+ Nueva compra',exact:true}).click();
  await page.getByLabel('Proveedor',{exact:true}).selectOption('1');
  await page.getByText('Pegar o escribir lista',{exact:true}).click();
  await page.locator('textarea').fill('10 Ficus M6 $45.00\n5 Helecho M6 $30.00');await page.getByRole('button',{name:'Leer lista',exact:true}).click();
@@ -83,7 +83,7 @@ try{
  const pdfPage=await pdfContext.newPage();pdfPage.setDefaultTimeout(15000);pdfPage.on('pageerror',e=>errors.push(String(e)));
  await pdfPage.goto(origin+'/login?returnTo=/admin');
  await pdfPage.getByLabel('Correo electrónico').fill('owner@example.invalid');await pdfPage.getByLabel('Contraseña',{exact:true}).fill('Synthetic-only-123!');await pdfPage.getByRole('button',{name:/Iniciar sesión/i}).click();
- await pdfPage.locator('#admin-tab-compras').click();await pdfPage.getByRole('button',{name:'+ Nueva Recepción / Cotización',exact:true}).click();
+ await pdfPage.locator('#admin-tab-compras').click();await pdfPage.getByRole('button',{name:'+ Nueva compra',exact:true}).click();
  await pdfPage.getByLabel('Proveedor',{exact:true}).selectOption('1');
  await pdfPage.waitForFunction(()=>!document.querySelector('input[type=file]').disabled);
  await pdfPage.locator('input[type=file]').setInputFiles({name:'ticket-sintetico.pdf',mimeType:'application/pdf',buffer:syntheticReceipt()});

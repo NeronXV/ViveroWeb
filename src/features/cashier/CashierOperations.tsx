@@ -74,8 +74,8 @@ export function CashierOperations({ locked }: { locked: boolean }) {
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'No se confirmó la devolución.') }
     finally { setBusy(false) }
   }
-  return <section className="botanical-section-card" aria-label="Cierre de caja y devoluciones">
-    {error && <p role="alert" className="desk-warning">{error}</p>}{notice && <p role="status">{notice}</p>}
+  return <section className="botanical-section-card desk-operations" aria-label="Cierre de caja y devoluciones">
+    {error && <p role="alert" className="desk-warning">{error}</p>}{notice && <p role="status" className="desk-notice">{notice}</p>}
     {pendingReview && <div className="desk-warning" role="alert"><p>Hay un cierre o una devolución por confirmar. Conservamos los datos; comprueba el resultado antes de repetirla.</p>
     <button type="button" className="retry-btn-secondary" disabled={busy || locked} onClick={async () => {
       setBusy(true); setError('')
@@ -99,26 +99,26 @@ export function CashierOperations({ locked }: { locked: boolean }) {
       {preview.lastClosing && <p>Último corte: {new Date(preview.lastClosing.createdAt).toLocaleString('es-MX')} · Diferencia: {formatCents(preview.lastClosing.differenceCents)}</p>}
       <form onSubmit={submitClosing}><fieldset disabled={busy || locked}>
         <legend>Registrar corte</legend>
-        <label>Fondo inicial en efectivo ($)<input name="opening" type="number" min="0" step="0.01" required /></label>
-        <label>Efectivo contado ($)<input name="counted" type="number" min="0" step="0.01" required /></label>
-        <label><input type="checkbox" required /> Revisé el efectivo y los cobros pendientes antes de cerrar.</label>
+        <label className="desk-field">Fondo inicial en efectivo ($)<input name="opening" type="number" min="0" step="0.01" required /></label>
+        <label className="desk-field">Efectivo contado ($)<input name="counted" type="number" min="0" step="0.01" required /></label>
+        <label className="desk-confirm"><input type="checkbox" required /> Revisé el efectivo y los cobros pendientes antes de cerrar.</label>
         <button className="catalog-action">Registrar corte</button>
       </fieldset></form></>}
     {canRefund && <form onSubmit={submitRefund}><fieldset disabled={busy || locked}>
       <legend>Registrar devolución total</legend>
       <p>Verifica el ticket original y devuelve el importe total presencialmente. No se ejecutan reembolsos bancarios automáticos.</p>
-      <label>Folio de venta<input name="folio" required maxLength={30} value={refundFolio} onChange={(event) => { setRefundFolio(event.target.value); setRefundable(null) }} /></label>
+      <label className="desk-field">Folio de venta<input name="folio" required maxLength={30} value={refundFolio} onChange={(event) => { setRefundFolio(event.target.value); setRefundable(null) }} /></label>
       <button type="button" className="retry-btn-secondary" onClick={async () => {
         setBusy(true); setError(''); setRefundable(null)
         try { setRefundable(await lookupRefund(refundFolio.trim())) }
         catch (reason) { setError(reason instanceof Error ? reason.message : 'No se pudo consultar el ticket.') }
         finally { setBusy(false) }
       }}>Verificar ticket e importe</button>
-      {refundable && <p role="status">{refundable.alreadyRefunded ? 'Esta venta ya fue devuelta. No entregues dinero otra vez.' : 'Importe total a devolver: ' + formatCents(refundable.amountCents)}</p>}
-      <label>Motivo<input name="reason" required minLength={5} maxLength={300} /></label>
-      <label>Medio usado para devolver<select name="method"><option value="CASH">Efectivo</option><option value="CARD">Tarjeta / terminal</option><option value="TRANSFER">Transferencia</option></select></label>
-      <label><input name="restock" type="checkbox" /> Recibí todos los productos en condiciones de volver a venderlos.</label>
-      <label><input type="checkbox" required /> Verifiqué el folio y ya devolví el importe completo al cliente.</label>
+      {refundable && <p role="status" className={refundable.alreadyRefunded ? 'desk-warning' : 'desk-notice'}>{refundable.alreadyRefunded ? 'Esta venta ya fue devuelta. No entregues dinero otra vez.' : 'Importe total a devolver: ' + formatCents(refundable.amountCents)}</p>}
+      <label className="desk-field">Motivo<input name="reason" required minLength={5} maxLength={300} /></label>
+      <label className="desk-field">Medio usado para devolver<select name="method"><option value="CASH">Efectivo</option><option value="CARD">Tarjeta / terminal</option><option value="TRANSFER">Transferencia</option></select></label>
+      <label className="desk-confirm"><input name="restock" type="checkbox" /> Recibí todos los productos en condiciones de volver a venderlos.</label>
+      <label className="desk-confirm"><input type="checkbox" required /> Verifiqué el folio y ya devolví el importe completo al cliente.</label>
       <button className="catalog-action" disabled={!refundable || refundable.alreadyRefunded}>Registrar devolución total</button>
     </fieldset></form>}
     </details>

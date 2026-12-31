@@ -375,7 +375,7 @@ export function parseCashierConfirmResponse(value: unknown): CashierConfirmRespo
 
 export function parseCashierPaymentResultResponse(value: unknown): CashierPaymentResultResponse {
   const expectedKeys = ['schemaVersion', 'status', 'serverTime']
-  const optionalKeys = ['sale', 'items', 'branch', 'payment']
+  const optionalKeys = ['sale', 'items', 'branch', 'payment', 'refunded']
 
   if (!isRecord(value)) {
     throw new CashierValidationError('La respuesta de recuperación no es un objeto válido.')
@@ -428,6 +428,9 @@ export function parseCashierPaymentResultResponse(value: unknown): CashierPaymen
     throw new CashierValidationError('Una respuesta SUCCEEDED debe contener sale, items, branch y payment.')
   }
 
+  if ('refunded' in value && typeof value.refunded !== 'boolean') {
+    throw new CashierValidationError('El estado de devolución del comprobante no es válido.')
+  }
   const sale = value.sale
   const expectedSaleKeys = ['id', 'folio', 'createdAt', 'totalCents', 'createdByLabel']
   if (!isRecord(sale) || !hasExactKeys(sale, expectedSaleKeys)) {
@@ -489,6 +492,7 @@ export function parseCashierPaymentResultResponse(value: unknown): CashierPaymen
     items,
     branch: parsedBranch,
     payment: parsedPayment,
+    ...(typeof value.refunded === 'boolean' && { refunded: value.refunded }),
     serverTime,
   }
 }

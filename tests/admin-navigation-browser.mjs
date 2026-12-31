@@ -51,6 +51,40 @@ const server = createServer(async (req, res) => {
       if (path === '/api/v1/auth/me') return json(res, { schema_version: 1, user: { id: owner ? 1 : 2, email: owner ? 'owner@example.invalid' : 'manager@example.invalid', full_name: owner ? 'Propietario de ensayo' : 'Gerente de ensayo' },
         access_state: 'ACTIVE', role: { id: owner ? 1 : 4, name: owner ? 'OWNER' : 'MANAGER', display_name: owner ? 'Propietario' : 'Gerente' },
         branch: { id: 1, code: 'ENSAYO', name: 'Vivero de ensayo', is_active: true }, capabilities: ['MANAGE_PRODUCTS', 'MANAGE_PRICES', 'MANAGE_INVENTORY', ...(owner ? ['VIEW_BRANCH_SALES', 'MANAGE_DISCOUNTS', 'MANAGE_SETTINGS', 'MANAGE_USERS', 'MANAGE_BRANCHES', 'ASSIGN_ROLES', 'OPERATE_CASHIER'] : [])] })
+      if (method === 'GET' && path.startsWith('/api/v1/admin/web-orders')) {
+        const orders = Array.from({ length: 21 }, (_, index) => ({
+          id: 21 - index, branch_id: 1, customer_name: 'Cliente de prueba', customer_phone: null, customer_email: null,
+          notes: null, status: 'PENDING', revision: 0, cashier_sale_id: null, subtotal_cents: 100,
+          discount_cents: 0, total_cents: 100, created_at: timestamp, updated_at: timestamp,
+        }))
+        if (path === '/api/v1/admin/web-orders') {
+          const limit = Number(url.searchParams.get('limit')), folio = url.searchParams.get('folio')
+          const rows = orders.filter(row => row.id < Number(url.searchParams.get('before_id') ?? 22)
+            && (!folio || row.id === Number(folio.slice(3))))
+          return json(res, { schema_version: 1, items: rows.slice(0, limit), next_before_id: rows.length > limit ? rows[limit - 1].id : null })
+        }
+        const order = orders.find(row => row.id === Number(path.split('/').at(-1)))
+        if (order) return json(res, { schema_version: 1, order,
+          items: [{ id: 1, product_id: 2, product_name: 'Ficus', internal_code: 'DEMO', quantity: 1,
+            list_price_cents: 100, unit_price_cents: 100, discount_cents: 0, line_total_cents: 100, promotion_id: null, promotion_name: null }],
+          history: [{ revision: 0, previous_status: null, new_status: 'PENDING', changed_by: null, observation: null, changed_at: timestamp }],
+          operation: { branch: { id: 1, code: 'ENSAYO', name: 'Sucursal de ensayo' }, checkout: null,
+            server_time: timestamp, order_number: 'VW-' + String(order.id).padStart(4, '0') } })
+      }
+      if (method === 'GET' && path.startsWith('/api/v1/cashier/sales')) {
+        const operation = { origin: 'WEB_ORDER', claim_state: 'AVAILABLE', claim_expires_at: null, created_at: timestamp,
+          server_time: timestamp, created_by_label: 'Personal de prueba', item_count: 1 }
+        const sale = { id: 21, branch_id: 1, web_order_id: 1, folio: 'VD-0021', total_cents: 25000, status: 'SENT_TO_CASHIER' }
+        if (path === '/api/v1/cashier/sales') {
+          const folio = url.searchParams.get('folio')
+          const items = !folio || ['VW-0001', 'VD-0021'].includes(folio) ? [{ ...sale, operation }] : []
+          return json(res, { schema_version: 1, items, next_before_id: null })
+        }
+        if (path === '/api/v1/cashier/sales/21') return json(res, {
+          schema_version: 1, sale, operation, patio_note: 'Mesa de prueba', order_number: 'VW-0001', customer: { id: 17, full_name: 'Cliente de prueba' },
+          items: [{ id: 1, product_name: 'Monstera deliciosa', quantity: 1, unit_price_cents: 25000, line_total_cents: 25000 }],
+        })
+      }
       if (path === '/api/v1/admin/branches') return json(res, { items: [{ id: 1, code: 'ENSAYO', name: 'Vivero de ensayo', is_active: true, active_staff_count: '3', pending_sale_count: '1', updated_at: timestamp }], next_after_id: null })
       if (path === '/api/v1/admin/staff') return json(res, { items: [], next_after_id: null })
       if (path === '/api/v1/admin/roles') return json(res, { schema_version: 1, actor_role: 'OWNER', items: [] })
@@ -193,6 +227,40 @@ try {
   await nav.getByRole('link', { name: 'Caja', exact: true }).click()
   await page.waitForURL('**/caja')
   checks.push('Caja retains /caja route')
+  for (const width of [390, 1366]) {
+    await page.setViewportSize({ width, height: 844 })
+    const search = page.getByRole('searchbox', { name: 'Folio de venta o pedido web' })
+    await search.fill('vw-0001')
+    const filtered = page.waitForRequest(r => new URL(r.url()).searchParams.get('folio') === 'VW-0001')
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+    await filtered
+    const row = page.getByRole('button', { name: 'Ver detalle VD-0021' })
+    await row.waitFor()
+    await page.screenshot({ path: join(output, `${width}-caja.png`), animations: 'disabled' })
+    await row.click()
+    await page.getByRole('button', { name: 'Cobrar venta', exact: true }).waitFor()
+    await page.getByText(/Mesa de prueba/).waitFor()
+    await page.getByText('Pedido web VW-0001', { exact: true }).waitFor()
+    await page.getByText('Cliente #17 · Club Dulcinea', { exact: true }).waitFor()
+    assert.equal(await search.isVisible(), width > 900)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+    await page.screenshot({ path: join(output, `${width}-caja-detalle.png`), animations: 'disabled' })
+    await page.getByRole('button', { name: 'Volver a pendientes' }).click()
+    await page.getByRole('button', { name: 'Mostrar todas' }).click()
+    checks.push(`Caja ${width}: VW search, VD detail, patio and return without charging`)
+  }
+  await direct('/admin?tab=pedidos')
+  await page.getByText('VW-0021', { exact: true }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Ver detalle', exact: true }).count(), 20)
+  await page.getByRole('button', { name: 'Anteriores', exact: true }).click()
+  await page.getByText('VW-0001', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Más recientes', exact: true }).click()
+  await page.getByText('VW-0021', { exact: true }).waitFor()
+  await page.getByRole('searchbox', { name: 'Buscar pedido' }).fill('vw-1')
+  await page.getByRole('button', { name: 'Buscar folio en todos los pedidos' }).click()
+  await page.getByText('VW-0001', { exact: true }).waitFor()
+  assert.equal(await page.getByRole('button', { name: 'Ver detalle', exact: true }).count(), 1)
+  checks.push('21 synthetic orders: earlier page, return, exact legacy folio across pages')
   await direct('/admin?tab=stock')
   await nav.locator('#admin-tab-stock[aria-current=page]').waitFor()
   await page.locator('.admin-session-menu > summary').click()
@@ -200,9 +268,17 @@ try {
   await page.goto(origin + '/admin?tab=sucursales')
   await page.waitForURL('**/login?returnTo=/admin')
   checks.push('full direct URL without in-memory session retains login protection')
+  await page.goto(origin + '/admin?tab=stock')
+  await page.waitForURL('**/login?returnTo=/admin')
   await page.getByLabel('Correo electrónico').fill('manager@example.invalid')
   await page.getByLabel('Contraseña', { exact: true }).fill('Synthetic-only-123!')
   await page.getByRole('button', { name: /Iniciar sesión/i }).click()
+  await nav.locator('#admin-tab-stock[aria-current=page]').waitFor()
+  const filters = page.getByRole('group', { name: 'Filtrar existencias' })
+  await filters.getByRole('button', { name: /^Bajas/ }).click()
+  assert.equal(await filters.getByRole('button', { name: /^Bajas/ }).getAttribute('aria-pressed'), 'true')
+  await filters.getByRole('button', { name: /^Todas/ }).click()
+  checks.push('Android stock link survives login and inventory filters are accessible')
   await direct('/admin?tab=sucursales')
   await nav.locator('#admin-tab-inventario[aria-current=page]').waitFor()
   assert.equal(await nav.locator('#admin-tab-sucursales').count(), 0)

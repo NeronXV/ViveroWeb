@@ -154,9 +154,7 @@ function PlantsWorkspace({ branchId, branchName, canInventory, canPrice, onInven
   return <section className={`plants-workspace ${selected || catalogingParam ? 'plants-detail-workspace' : ''}`} aria-label="Plantas">
     <header className={`plants-header ${catalogingParam || selected && !countView ? 'plants-header-compact' : ''}`}>
       <div className={catalogingParam || selected && !countView ? 'sr-only' : undefined}>
-        <p className="plants-eyebrow">Vivero Dulcinea · Tu colección</p>
         <h3 ref={heading} tabIndex={-1}>{selected ? (countView ? 'Registrar conteo' : 'Ficha de planta') : catalogingParam ? (newPlant ? 'Nueva planta' : 'Completar planta pendiente') : 'Plantas'}</h3>
-        <p>{selected ? 'Un paso a la vez, entre tus plantas.' : catalogingParam ? 'Asistente de catalogación rápida.' : 'Busca, completa y cuida tu catálogo.'}</p>
       </div>
       <div className="plants-header-side">
         {!selected && !catalogingParam && (
@@ -214,30 +212,19 @@ function PlantsWorkspace({ branchId, branchName, canInventory, canPrice, onInven
         )
       ) : (
         <>
-          {catalogingStatus === 'ready' && pendingDraftCount > 0 && (
-            <div className="plants-pending-wizard-card">
-              <div className="pending-wizard-info">
-                <span className="pending-wizard-badge" aria-hidden="true">🌱</span>
-                <div>
-                  <h4>Completar plantas pendientes ({pendingDraftCount})</h4>
-                  <p>Elige del listado qué planta completar. Puedes buscarla por nombre o código.</p>
-                </div>
-              </div>
-              <div className="pending-wizard-actions">
-                <button
-                  type="button"
-                  className="plants-primary pending-wizard-btn"
-                  onClick={showPending}
-                >
-                  Completar plantas pendientes ({pendingDraftCount}) →
-                </button>
-              </div>
-            </div>
-          )}
-
           <div className="plants-filters"><label className="plants-search"><span>Buscar una planta</span><input type="search" placeholder="Nombre o código…" value={filters.search} onChange={e => filter('q', e.target.value)} /></label>
             <label><span>Categoría</span><select aria-label="Categoría" value={filters.category} onChange={e => filter('category', e.target.value)}><option value="">Todas las plantas</option>{data.categories.map(c => <option key={c.id} value={c.id}>{c.name}{!c.isActive ? ' · Inactiva' : ''}</option>)}</select></label>
-            <div className="plants-filter-chips"><button type="button" aria-pressed={filters.pending} onClick={() => filter('pending', filters.pending ? '' : '1')}>Por completar</button>{canInventory && <button type="button" disabled={!!data.inventoryError} aria-pressed={filters.low} onClick={() => filter('low', filters.low ? '' : '1')}>Existencias bajas</button>}</div></div>
+            <div className="plants-filter-chips">
+              <button type="button" aria-label="Por completar" aria-pressed={filters.pending}
+                onClick={() => filter('pending', filters.pending ? '' : '1')}>
+                Por completar{catalogingStatus === 'ready' && pendingDraftCount > 0 ? ` (${pendingDraftCount})` : ''}
+              </button>
+              {catalogingStatus === 'ready' && pendingDraftCount > 0 && (filters.search || filters.category || filters.low) && (
+                <button type="button" onClick={showPending} className="plants-secondary">
+                  Ver todas las pendientes
+                </button>
+              )}
+              {canInventory && <button type="button" disabled={!!data.inventoryError} aria-pressed={filters.low} onClick={() => filter('low', filters.low ? '' : '1')}>Existencias bajas</button>}</div></div>
           {catalogingStatus === 'loading' && <p role="status">Cargando plantas pendientes…</p>}
           {catalogingStatus === 'error' && <div className="plants-warning" role="alert"><p>No pudimos cargar todas las plantas pendientes. {catalogingLoadError}</p><button onClick={() => void refreshCataloging()}>Reintentar pendientes</button></div>}
           <div className="plants-list-heading"><p>{catalogingStatus === 'ready' ? <><strong>{visibleCount}</strong> plantas en esta selección</> : 'Listado pendiente de actualizar'}</p><button className="plants-text-button" onClick={() => { data.refresh(); void refreshCataloging() }}>Actualizar</button></div>
@@ -252,8 +239,9 @@ function PlantsWorkspace({ branchId, branchName, canInventory, canPrice, onInven
           })}{visible.map(p => {
             const prep = data.preparations[p.id], balance = data.balances.find(b => b.productId === p.id)
             return <article className={`plant-card ${!prep.ready && prep.commercialState !== 'DISABLED' ? 'plant-card-pending' : ''}`} key={p.id}><button type="button" className="plant-card-open" onClick={() => open(p.id)} aria-label={`Abrir ficha de ${p.commonName}`}>
-              <PlantPhoto imageId={p.image?.id} name={p.commonName} /><div className="plant-card-content"><span className={`plant-state ${prep.ready ? 'ready' : prep.commercialState === 'DISABLED' ? 'inactive' : ''}`}>{stateLabels[prep.commercialState]}</span><h4>{p.commonName}</h4><p className="plant-card-code">{p.internalCode} · {p.categoryName}</p><div className="plant-card-values"><strong>{prep.priceConfirmed ? money(p.priceCents) : 'Precio pendiente'}</strong><span>{balance ? `${balance.totalQuantity} ${p.unit}` : 'Existencia no consultada'}</span></div><span className="plant-card-link">Abrir ficha <span aria-hidden="true">↗</span></span></div>
-              {!prep.ready&&<p className="plants-helper">Pendiente: {prep.reasons.map(reason=>preparationLabels[reason]).join(' · ')}</p>}
+              <PlantPhoto imageId={p.image?.id} name={p.commonName} /><div className="plant-card-content"><span className={`plant-state ${prep.ready ? 'ready' : prep.commercialState === 'DISABLED' ? 'inactive' : ''}`}>{stateLabels[prep.commercialState]}</span><h4>{p.commonName}</h4><p className="plant-card-code">{p.internalCode} · {p.categoryName}</p><div className="plant-card-values"><strong>{prep.priceConfirmed ? money(p.priceCents) : 'Precio pendiente'}</strong><span>{balance ? `${balance.totalQuantity} ${p.unit === 'pieza' && balance.totalQuantity !== 1 ? 'piezas' : p.unit}` : 'Existencia no consultada'}</span></div>
+                {!prep.ready && prep.reasons.length > 0 && <span className="plant-card-next">{preparationLabels[prep.reasons[0]]}</span>}
+                <span className="plant-card-link">Abrir ficha <span aria-hidden="true">↗</span></span></div>
             </button></article>
           })}</div>
 

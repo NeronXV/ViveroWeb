@@ -15,6 +15,27 @@ it('loads actual branch and revision without claiming a client clock is server t
   expect(result.serverTime).toBe('2026-10-01T12:00:00.000Z')
   expect(request.mock.calls[1][0]).toBe('/api/v1/admin/web-orders/3?view=operations')
 })
+it.each([true, false, undefined, 'false'])('validates refund status for a linked sale (%s)', async refunded => {
+  const linked = { ...order, status: 'CONFIRMED', revision: 1, cashier_sale_id: 6 }
+  const checkout = { id: 6, folio: 'VD-0006', total_cents: 100, status: 'PAID', refunded }
+  const history = [...detail.history, { ...detail.history[0], revision: 1, previous_status: 'PENDING', new_status: 'CONFIRMED', changed_by: 1 }]
+  request.mockResolvedValueOnce(Response.json({ schema_version: 1, items: [linked], next_before_id: null }))
+    .mockResolvedValueOnce(Response.json({ ...detail, order: linked, history, operation: { ...detail.operation, checkout } }))
+  if (typeof refunded === 'string') {
+    await expect(loadAdminWebOrders()).rejects.toMatchObject({ code: 'INCOMPATIBLE_RESPONSE' })
+  } else {
+    expect((await loadAdminWebOrders()).items[0].checkout).toMatchObject({ saleId: '6', status: 'PAID', refunded: refunded === true })
+  }
+})
+it('requests older orders and searches the full history by exact folio', async () => {
+  request.mockImplementation(async () => Response.json({ schema_version: 1, items: [], next_before_id: null }))
+  await loadAdminWebOrders(undefined, { beforeId: '40' })
+  await loadAdminWebOrders(undefined, { folio: 'VW-0042' })
+  expect(request.mock.calls.map(([url]) => url)).toEqual([
+    '/api/v1/admin/web-orders?limit=20&before_id=40',
+    '/api/v1/admin/web-orders?limit=20&folio=VW-0042',
+  ])
+})
 it('sends the displayed revision and stops at a concurrent update conflict', async () => {
   request.mockResolvedValueOnce(Response.json({ error: 'WEB_ORDER_VERSION_CONFLICT' }, { status: 409 }))
   await expect(setAdminWebOrderStatus('3', 'CONFIRMED', 0)).rejects.toMatchObject({ code: 'WEB_ORDER_VERSION_CONFLICT' })
