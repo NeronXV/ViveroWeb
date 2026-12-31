@@ -29,6 +29,9 @@ const server = createServer(async (req, res) => {
       const input = chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : null
       const key = req.headers['idempotency-key']
       if (path === '/api/v1/products') return json(res, { items: products, next_after_id: null })
+      if (path === '/api/v1/plants/details') return json(res, { schema_version: 1, items: products.map(p => ({
+        id: p.id, presentation: null, maximum_height_cm: null, special_care: '', availability: 'UNKNOWN',
+      })) })
       if (path === '/api/v1/categories') return json(res, { items: [{ id: 1, name: 'Prueba', description: '', is_active: true }], next_after_id: null })
       if (path === '/api/v1/web-orders/options') return json(res, { schema_version: 1, branches: [{ id: 1, code: 'TEST', name: 'Sucursal sintética' }] })
       if (path === '/api/v1/web-orders/quote') {

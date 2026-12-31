@@ -5,6 +5,12 @@ export interface AdminCustomer {
   phone: string | null
 }
 
+export interface CustomerAccountLink {
+  fullName: string
+  email: string | null
+  status: 'NONE' | 'PENDING' | 'LINKED' | 'UNAVAILABLE'
+}
+
 export interface UpsertCustomerInput {
   id: string | null
   fullName: string

@@ -152,8 +152,8 @@ function PlantsWorkspace({ branchId, branchName, canInventory, canPrice, onInven
   }
 
   return <section className={`plants-workspace ${selected || catalogingParam ? 'plants-detail-workspace' : ''}`} aria-label="Plantas">
-    <header className="plants-header">
-      <div>
+    <header className={`plants-header ${catalogingParam || selected && !countView ? 'plants-header-compact' : ''}`}>
+      <div className={catalogingParam || selected && !countView ? 'sr-only' : undefined}>
         <p className="plants-eyebrow">Vivero Dulcinea · Tu colección</p>
         <h3 ref={heading} tabIndex={-1}>{selected ? (countView ? 'Registrar conteo' : 'Ficha de planta') : catalogingParam ? (newPlant ? 'Nueva planta' : 'Completar planta pendiente') : 'Plantas'}</h3>
         <p>{selected ? 'Un paso a la vez, entre tus plantas.' : catalogingParam ? 'Asistente de catalogación rápida.' : 'Busca, completa y cuida tu catálogo.'}</p>
@@ -188,15 +188,16 @@ function PlantsWorkspace({ branchId, branchName, canInventory, canPrice, onInven
           categories={data.categories}
           products={data.products}
           onCompleted={() => {
-            void Promise.all([data.refresh(), refreshCataloging()])
+            // Keep the receipt and current form mounted until the user leaves.
+            void refreshCataloging()
           }}
-          onNext={(nextId) => openDraft(nextId)}
+          onNext={(nextId) => { void data.refresh(); openDraft(nextId) }}
           onClose={() => {
             const nextP = new URLSearchParams(params)
             nextP.delete('cataloging')
             nextP.delete('new')
             setParams(nextP)
-            void refreshCataloging()
+            void Promise.all([data.refresh(), refreshCataloging()])
           }}
           guard={guard}
         />

@@ -1,48 +1,21 @@
-# HANDOFF — BajaStack AI Workflow 1.0
+# HANDOFF — Administración de Clientes
 
-## Estado de la entrega
+## Aprobación de cuenta de la app
 
-- Fecha de referencia: 20 de octubre de 2026 (America/Mazatlan).
-- Cierre aprobado por Pedro: metodología documental con tres ajustes menores.
-  Lectura contextual selectiva, documentos MVP selectivos y HANDOFF de entrega activa.
-- No hay tarea funcional activa. Este archivo registra el cierre, no un historial
-  acumulativo; al iniciar otra tarea significativa, reemplazar el estado operativo.
-- Responsable del cierre: Codex; coordinar un único editor/agente antes de relevar.
+18 de noviembre de 2026. Web local `main` en `0314594`. En Administración → Clientes, la acción «Cuenta de la app» consulta el estado de la ficha. Si el cliente ya verificó su correo, el administrador puede confirmar la pertenencia de la ficha y aprobar. La API coteja el correo revisado al momento de guardar. La edición de clientes usa el método `PATCH` del contrato compartido.
 
-## Base y alcance
+La implementación usa `AdminCustomers.tsx`, `CustomerAccountLinkDialog.tsx`, `useCustomerAccountLink.ts` y el servicio de clientes. Continuidad y evidencia del backend compartido en [ViveroApp](../../../ViveroApp/docs/ai/HANDOFF.md). Sin despliegue ni migración nueva.
 
-- Repositorio: `ViveroWeb`; rama: `main`.
-- Commit base de la entrega: `c5e7935e6de2b0bf853747ed280c01a6c1845faa`.
-- Base del repositorio vecino: `35149cfec94e07bdef692a35905b128e59e5a7a1`.
-- Se modifica `AGENTS.md` y se crean `docs/ai/PROJECT.md` y este archivo.
-- Etiqueta `prod-reception-pdf-2026-10-20` preservada, sin moverla ni recrearla.
-- Trabajo ajeno que permanece local y debe conservarse:
+Compilación y ESLint dirigido correctos. Vitest reportó 86 pruebas aprobadas en la ejecución local.
 
-Ninguno fuera de los documentos de esta entrega.
+## Mapa técnico para Tony entregado
 
-## Decisiones y verificación del cierre
+Checkpoint documental 2026-10-23, America/Chihuahua. Entrega activa en [ViveroApp/docs/arquitectura-tony](../../../ViveroApp/docs/arquitectura-tony/README.md): HTML autónomo, 11 diagramas Mermaid/SVG, índice navegable de 90 archivos, trazas de cinco procesos y estado Git por archivo. ZIP local: ViveroApp/output/arquitectura-tony/Dulcinea-arquitectura-y-flujos-Tony.zip.
 
-- PROJECT se consulta por necesidad de arquitectura/contexto; HANDOFF al retomar,
-  cambiar agente o continuar pendientes. No cargar ambos automáticamente en tareas aisladas.
-- Estado/roadmap/reglas MVP/tarea de Web se consultan por secciones según necesidad;
-  no se exige leer los cuatro completos. Se conservan reglas críticas de seguridad.
-- Solo seis Markdown autorizados entre ambos repositorios; sin código funcional,
-  contratos, dependencias, datos, producción ni cambios en el diseño de aplicaciones.
-- Comprobaciones documentales: enlaces/rutas, UTF-8, contenido sensible y
-  `git diff --check`. Sin builds ni pruebas de aplicación; evidencia histórica no repetida.
-- Commit documental y push a `main` autorizados para este cierre, condicionados
-  a que no existan novedades remotas inesperadas. La sincronización se comprueba
-  en las referencias Git reales; este resumen no constituye prueba de publicación.
+- Bases sin cambios: Web main/031459478d987f4024a2afe429e7b2f4069257d9; App main/58afeb24ed2d4b4aa6743216d62866fadc4849ee. GitHub main consultados mediante conector de solo lectura: mismo SHA. Trabajo preexistente preservado; archivos modificados/sin seguimiento no están incluidos por clonar main. Sin add/commit/push ni otra escritura Git.
+- Solo documentación; ningún cambio funcional, de datos, permisos, migraciones, VPS, producción, firma o APK. Sin ventas/cobros/inventario reales ni nuevos códigos de recuperación. Las fuentes y evidencia de publicación son locales; no se volvió a inspeccionar producción.
+- Verificación en la carpeta entregable: 90 rutas, 212 referencias de símbolos, 638 archivos funcionales sin cambios por SHA256, 11 diagramas parseados/renderizados/revisados, navegación/zoom/búsqueda/filtros/móvil, descargas y funcionamiento sin red aprobados. ZIP de 32 archivos con CRC correcto. Suites de aplicación no repetidas por alcance documental.
+- Entrada actual de compras: PurchasesDashboard monta ReceptionWizard; no usar PurchaseDraftWizard como prueba de la pantalla activa. Web usa AuthProvider único y adaptadores API, algunos con fetch directo. Los mapas muestran funciones/componentes reales, autoridad transaccional en API/MariaDB, intento durable de venta/pago y ticket posterior al resultado canónico.
+- Release de referencia: 20261023-plant-polish-9dbbf5bf6176 según manifiestos/evidencia previa. Android pendiente de distribución y aceptación física; no asumir que el APK instalado contiene todos los flujos. [Pulido previo](../../../ViveroApp/docs/ai/PULIDO-FICHAS-2026-10-23.md). El [manual anterior](../../../ViveroApp/docs/manual-usuario/Manual-de-usuario-Dulcinea-1.0.md) y sus PDF siguen conservados; contrastar recepción con el mapa actual antes de reeditar esa guía.
 
-## Pendientes y siguiente acción
-
-- Ningún permiso operativo se transfiere mediante este archivo o un relevo.
-  Para otro alcance, verificar autorización directa de Pedro para acción y destino.
-- Siguiente acción exacta: confirmar el commit documental en `main` remoto al
-  cerrar la publicación; después esperar la próxima solicitud, sin iniciar otra tarea.
-- Al retomar: comprobar raíz, rama, HEAD, `git status --short`, cambios abiertos
-  y evidencia antes de escribir. No repetir operaciones sin comprobar su resultado.
-  Sustituir este estado operativo al comenzar una nueva entrega significativa.
-- Pendiente independiente: guardar una recepción real aún necesita aceptación.
-  Pedro confirmó lectura de ticket y cotización; ver [PROJECT](PROJECT.md) para
-  evidencia enlazada. No se probó ni se modificó ese flujo en esta entrega.
+Siguiente acción: Pedro comparte el ZIP o HTML con Tony. Mantener fuentes Mermaid junto a la documentación y reexportar/revisar las versiones visuales cuando cambie el código. Este resumen no autoriza operaciones productivas ni escrituras Git.

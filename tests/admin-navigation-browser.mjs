@@ -61,6 +61,12 @@ const server = createServer(async (req, res) => {
       if (path === '/api/v1/inventory/activation') return json(res, { schema_version: 1, branch_id: 1, enabled: true })
       if (path === '/api/v1/categories') return json(res, { items: categories, next_after_id: null })
       if (path === '/api/v1/products') return json(res, { items: products.map(row), next_after_id: null })
+      if (path === '/api/v1/plants/details') return json(res, { schema_version: 1, items: products.map(p => ({
+        id: p.id, presentation_id: null, presentation: null, maximum_height_cm: null, special_care: '',
+        light_type: '', watering_advice: '', recommended_climate: '', availability: 'UNKNOWN',
+      })) })
+      if (path === '/api/v1/plants/presentations') return json(res, { schema_version: 1, items: [] })
+      if (path === '/api/v1/plants/history') return json(res, { items: [], next_before_id: null })
       if (path === '/api/v1/admin/newsletter/campaigns' && method === 'GET') return json(res, { items: [] })
       if (path.startsWith('/api/v1/reports/')) return json(res, { items: [] })
       if (path === '/api/v1/inventory/permissions') return json(res, { schema_version: 1, branch_id: 1, permissions })
@@ -165,6 +171,8 @@ try {
     await page.setViewportSize({ width, height: 1000 })
     for (const tab of ['sucursales', 'inventario', 'stock']) {
       await direct(`/admin?tab=${tab}`)
+      const mobileMenu = page.getByRole('button', { name: /^Menú:/ })
+      if (await mobileMenu.isVisible() && await mobileMenu.getAttribute('aria-expanded') !== 'true') await mobileMenu.click()
       await nav.locator(`#admin-tab-${tab}[aria-current=page]`).waitFor()
       if (tab === 'sucursales') await page.getByRole('cell', { name: 'Vivero de ensayo', exact: true }).waitFor()
       if (tab === 'inventario') await page.getByRole('button', { name: 'Abrir ficha de Monstera deliciosa' }).waitFor()
@@ -173,7 +181,10 @@ try {
       assert.deepEqual(await nav.locator('button, a').allTextContents(), expected)
       for (const target of await nav.locator('button, a').all()) {
         assert.ok(await target.isVisible())
-        assert.ok((await target.boundingBox()).height >= 48)
+        const bounds = await target.boundingBox()
+        // DOM coordinates may report 47.999969 for a 48px target; compare at
+        // subpixel precision without changing the required CSS target size.
+        assert.ok(Math.round(bounds.height * 1000) / 1000 >= 48, `${width}/${tab}: ${await target.innerText()} height=${bounds.height}`)
       }
       await page.screenshot({ path: join(output, `${width}-${tab}.png`), fullPage: true, animations: 'disabled' })
       checks.push(`direct URL, visible options, touch targets, no overflow: ${width}/${tab}`)

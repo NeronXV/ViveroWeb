@@ -19,10 +19,10 @@ describe('API recovery and invitation boundary', () => {
   it('does not treat errors or incompatible responses as success or expose provider details', async () => {
     for (const status of [400, 429, 503]) {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'private-detail' }), { status })))
-      await expect(accountRecovery('recovery', { email: 'demo@example.invalid' })).rejects.not.toThrow('private-detail')
+      await expect(accountRecovery('password', { token: 'A'.repeat(43), password: 'Synthetic password 2026' })).rejects.not.toThrow('private-detail')
     }
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ accepted: false }))))
-    await expect(accountRecovery('recovery', { email: 'demo@example.invalid' })).rejects.toThrow('No se confirmó')
+    await expect(accountRecovery('password', { token: 'A'.repeat(43), password: 'Synthetic password 2026' })).rejects.toThrow('No se confirmó')
   })
   it('invites through the existing authenticated API bridge and confirms the result', async () => {
     vi.mocked(backendHttp).mockResolvedValue({ invited: true })

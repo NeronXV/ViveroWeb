@@ -1,3 +1,4 @@
+import { parsePlantExtras } from './PlantCharacteristics'
 import { apiId, backendHttp, BackendHttpError, object } from '../../../lib/backend-http'
 import { backendId, requireBackendAccess } from '../../auth/backend-runtime'
 import { fetchAdminProducts } from '../admin-catalog-service'
@@ -54,9 +55,12 @@ export async function patchPlant(productId: string, fields: Record<string, unkno
 export async function fetchEditablePlant(productId: string): Promise<AdminProduct> {
   const before = await productRevision(productId)
   const product = (await fetchAdminProducts({})).find(p => p.id === productId)
+  const extra=await backendHttp(`plants/details?ids=${backendId(productId)}`)
+  const details=Array.isArray(extra.items)?extra.items[0] as Record<string,unknown>:null
+  if(!details||details.id!==Number(productId))throw new BackendHttpError(502,'INCOMPATIBLE_RESPONSE')
   const after = await productRevision(productId)
   if (!product || before !== after) throw new BackendHttpError(409, 'CATALOGING_EDIT_CONFLICT')
-  return { ...product, editRevision: after }
+  return { ...product, plantDetails: parsePlantExtras(details), editRevision: after }
 }
 export async function fetchPlantPhoto(imageId: string, signal: AbortSignal): Promise<Blob> {
   const { token } = requireBackendAccess()

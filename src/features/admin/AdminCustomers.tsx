@@ -3,6 +3,7 @@ import { useAuth } from '../auth/useAuth'
 import { hasCapability } from '../access/access-helpers'
 import { useAdminCustomers } from './useAdminCustomers'
 import type { AdminCustomer } from './admin-customers-types'
+import { CustomerAccountLinkDialog } from './CustomerAccountLinkDialog'
 
 function Feedback({
   status,
@@ -42,7 +43,7 @@ function Feedback({
 }
 
 export function AdminCustomers({ active }: { active: boolean }) {
-  const { accessContext } = useAuth()
+  const { accessContext, accessStatus } = useAuth()
   const canManageUsers = hasCapability(accessContext, 'MANAGE_USERS')
 
   const customers = useAdminCustomers(active)
@@ -50,6 +51,7 @@ export function AdminCustomers({ active }: { active: boolean }) {
   // Modals
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingCustomer, setEditingCustomer] = useState<AdminCustomer | null>(null)
+  const [linkCustomer, setLinkCustomer] = useState<{ id: string; actor: string } | null>(null)
 
   // Form fields
   const [fullName, setFullName] = useState('')
@@ -190,6 +192,10 @@ export function AdminCustomers({ active }: { active: boolean }) {
                       >
                         Editar
                       </button>
+                      <button type="button" className="admin-action-btn secondary" disabled={accessStatus !== 'ready'}
+                        onClick={() => { if (accessContext) setLinkCustomer({ id: customer.id, actor: accessContext.userId }) }}>
+                        Cuenta de la app
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -198,6 +204,9 @@ export function AdminCustomers({ active }: { active: boolean }) {
           </table>
         </div>
       )}
+
+      {active && linkCustomer && accessStatus === 'ready' && linkCustomer.actor === accessContext?.userId &&
+        <CustomerAccountLinkDialog id={linkCustomer.id} onClose={() => setLinkCustomer(null)} />}
 
       {/* Modal: Create/Edit Customer */}
       {isModalOpen && (

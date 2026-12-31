@@ -48,7 +48,8 @@ export function CatalogProductCard({ product, onAdd }: { product: PublicCatalogP
         )}
       </div>
       <div className="plant-info">
-        <h3 className="plant-title">{product.name}</h3>
+        <h3 className="plant-title">{product.plantDetails?.presentation&&product.name.endsWith(' · '+product.plantDetails.presentation)?product.name.slice(0,-(' · '+product.plantDetails.presentation).length):product.name}</h3>
+        {product.plantDetails?.presentation&&<p className="plant-presentation">{product.plantDetails.presentation}</p>}
         {product.scientificName && <p className="plant-scientific-name"><i>{product.scientificName}</i></p>}
         {product.activePromotion && (
           <p style={{ margin: '0.15rem 0 0.4rem', fontSize: '0.8rem', color: '#ef4444', fontWeight: 600 }}>
@@ -61,6 +62,10 @@ export function CatalogProductCard({ product, onAdd }: { product: PublicCatalogP
           {product.care.wateringAdvice && <span>💧 {product.care.wateringAdvice}</span>}
           {product.care.recommendedClimate && <span>◉ {product.care.recommendedClimate}</span>}
         </div>
+        {product.plantDetails?.special_care&&<p>{product.plantDetails.special_care}</p>}
+        {product.plantDetails?.maximum_height_cm!=null&&<p>Altura máxima estimada de la especie: {product.plantDetails.maximum_height_cm} cm</p>}
+        {product.care.wateringAdvice&&<small>Riego orientativo; depende de las condiciones.</small>}
+        <p className="plant-availability">{product.plantDetails?.availability==='UNAVAILABLE'?'Sin existencias en las sucursales habilitadas.':'Disponibilidad por sucursal al confirmar el pedido.'}</p>
         <div className="plant-purchase">
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {showOriginalPrice && (
@@ -73,8 +78,8 @@ export function CatalogProductCard({ product, onAdd }: { product: PublicCatalogP
               <small>{product.price.currency} / {product.price.unit}</small>
             </span>
           </div>
-          <button type="button" className="add-to-cart-btn" onClick={() => onAdd(product)}>
-            🛒 Agregar
+          <button type="button" className="add-to-cart-btn" disabled={product.plantDetails?.availability==='UNAVAILABLE'} onClick={() => onAdd(product)}>
+            {product.plantDetails?.availability==='UNAVAILABLE'?'Sin existencias':'🛒 Agregar'}
           </button>
         </div>
       </div>
