@@ -90,3 +90,68 @@ it('does not grant access when a delayed login exceeds its conservative lifetime
   expect(await controller.signIn('demo@example.invalid', 'demo')).toBe(false)
   expect(controller.getSnapshot()).toMatchObject({ session: null, context: null, busy: false, status: 'anonymous' })
 })
+
+describe('sliding session renewal', () => {
+  const renewed = (expires_in = 3600) => Response.json({ schema_version: 1, expires_in })
+  const signedIn = async (fetcher: ReturnType<typeof vi.fn<typeof fetch>>, clock: () => number) => {
+    fetcher.mockResolvedValueOnce(login()).mockResolvedValueOnce(Response.json(context))
+    const controller = createBackendSessionController(fetcher, clock)
+    await controller.signIn('demo@example.invalid', 'demo')
+    return controller
+  }
+  it('extends the same token from when the renewal started, at most once per minute', async () => {
+    let time = 1000
+    const fetcher = vi.fn<typeof fetch>()
+    const controller = await signedIn(fetcher, () => time)
+    time = 3_100_000; fetcher.mockResolvedValueOnce(renewed())
+    expect(await controller.renew()).toBe(true)
+    expect(controller.getSnapshot().session).toEqual({ accessToken: token, userId: 1, expiresAt: 6_700_000 })
+    expect(controller.getSnapshot()).toMatchObject({ accessStatus: 'ready', busy: false, context })
+    expect(fetcher.mock.calls[2][0]).toBe('/api/v1/auth/refresh')
+    expect(fetcher.mock.calls[2][1]).toMatchObject({ method: 'POST', headers: { Authorization: `Bearer ${token}` } })
+    time += 59_000
+    expect(await controller.renew()).toBe(false)
+    expect(fetcher).toHaveBeenCalledTimes(3)
+  })
+  it('never shortens the local expiry when the server cap leaves less time', async () => {
+    let time = 1000
+    const fetcher = vi.fn<typeof fetch>()
+    const controller = await signedIn(fetcher, () => time)
+    time = 3_000_000; fetcher.mockResolvedValueOnce(renewed(60))
+    expect(await controller.renew()).toBe(true)
+    expect(controller.getSnapshot().session?.expiresAt).toBe(3_601_000)
+  })
+  it('clears on 401, keeps the session on network errors and rejects incompatible responses', async () => {
+    for (const [response, kept] of [[Response.json({}, { status: 401 }), false], [new TypeError('offline'), true], [renewed(3601), true]] as const) {
+      let time = 1000
+      const fetcher = vi.fn<typeof fetch>()
+      const controller = await signedIn(fetcher, () => time)
+      time = 3_100_000
+      if (response instanceof Response) fetcher.mockResolvedValueOnce(response); else fetcher.mockRejectedValueOnce(response)
+      expect(await controller.renew()).toBe(false)
+      expect(controller.getSnapshot().session !== null).toBe(kept)
+      if (kept) expect(controller.getSnapshot().session?.expiresAt).toBe(3_601_000)
+    }
+  })
+  it('ignores a renewal that completes after logout', async () => {
+    let complete!: (value: Response) => void
+    const fetcher = vi.fn<typeof fetch>()
+    const controller = await signedIn(fetcher, () => 1000)
+    fetcher.mockImplementationOnce(() => new Promise(resolve => { complete = resolve })).mockResolvedValueOnce(logout())
+    const pending = controller.renew()
+    await controller.signOut(); complete(renewed())
+    expect(await pending).toBe(false)
+    expect(controller.getSnapshot()).toMatchObject({ session: null, status: 'anonymous' })
+  })
+  it('keeps the renewed expiry when a context refresh was already in flight', async () => {
+    let time = 1000, complete!: (value: Response) => void
+    const fetcher = vi.fn<typeof fetch>()
+    const controller = await signedIn(fetcher, () => time)
+    time = 3_100_000
+    fetcher.mockImplementationOnce(() => new Promise(resolve => { complete = resolve })).mockResolvedValueOnce(renewed())
+    const refreshing = controller.refresh()
+    expect(await controller.renew()).toBe(true)
+    complete(Response.json(context)); expect(await refreshing).toBe(true)
+    expect(controller.getSnapshot()).toMatchObject({ accessStatus: 'ready', session: { expiresAt: 6_700_000 } })
+  })
+})
